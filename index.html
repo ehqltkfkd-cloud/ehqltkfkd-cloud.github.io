@@ -67,6 +67,13 @@
       display: flex; align-items: center; justify-content: center;
     }
     .m-btn.pri { background: var(--pri); color: #fff; border-color: var(--pri); }
+    .mail-btn {
+      display: flex; align-items: center; justify-content: center;
+      width: 100%; margin-top: 8px; min-height: 44px;
+      background: var(--acc); color: var(--ink); border: 1px solid #d9a400;
+      border-radius: 9px; padding: 10px 8px; font-size: 14px; font-weight: 900;
+      text-decoration: none;
+    }
 
     .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
     .s-tab {
@@ -246,6 +253,13 @@ const DRIVE_MAP = {
   math: { sheet: 'https://drive.google.com/drive/folders/1E6mtD5GyOViy2-Wp5txBfNwbuGetToH-', submit: 'https://drive.google.com/drive/folders/1yZOEmdvFUobzYTn5h2E32gWDtLqdg8r5', grade: 'https://drive.google.com/drive/folders/19Y5whUz9icYAtbRD8DQ9Q5p73V3nLTTK' }
 };
 
+// [제출] 버튼: 본인 Gmail로 자동 채점 신호 메일 창을 연다(제미나이 2026-12-02 07:03 요청).
+const MAIL_TO = {
+  edu:  'mailto:ehqltkfkd@gmail.com?subject=%5B%EC%9E%84%EC%9A%A9%EB%8B%B5%EC%95%88%EC%A0%9C%EC%B6%9C%5D%20%EA%B5%90%EC%9C%A1%ED%95%99',
+  medt: 'mailto:ehqltkfkd@gmail.com?subject=%5B%EC%9E%84%EC%9A%A9%EB%8B%B5%EC%95%88%EC%A0%9C%EC%B6%9C%5D%20%EC%88%98%ED%95%99%EA%B5%90%EC%9C%A1%EB%A1%A0',
+  math: 'mailto:ehqltkfkd@gmail.com?subject=%5B%EC%9E%84%EC%9A%A9%EB%8B%B5%EC%95%88%EC%A0%9C%EC%B6%9C%5D%20%EC%A0%84%EA%B3%B5%EC%88%98%ED%95%99'
+};
+
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 
 let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
@@ -276,11 +290,11 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
   ]
 };
 
-// ── 일정 데이터 (2026-12-02 04:58 제미나이 요청 반영) ──────────────────────
+// ── 일정 데이터 (2026-12-02 04:58 · 07:03 제미나이 요청 반영) ──────────────────────
 // 12/1을 휴식 처리하여 전체 진도를 1일 순연. 주간 나머지 진도와 미완료 연습문제는
 // 12/5(토)~12/6(일) 모드 B로 일괄 배정. 학습 기록(타이머 초·완료 체크·카드)은 건드리지 않고
 // 일정 항목만 SCHEDULE_VERSION 단위로 교체한다.
-const SCHEDULE_VERSION = '2026-12-02a';
+const SCHEDULE_VERSION = '2026-12-02b';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -305,9 +319,9 @@ const SCHEDULE = {
   },
   '2026-12-03': {
     mode: 'A',
-    order: '1순위 전공수학(DAY 02 합동식) → 2순위 수교론(논리주의·라카토스) → 3순위 교육학(타바)',
+    order: '1순위 전공수학(DAY 02 합동식) → 2순위 수교론(논리주의·라카토스) → 3순위 교육학(타바·DAY 02 오답 재시험)',
     topics: {
-      edu: '타바 귀납적 개발 모형 7단계 · 타일러 비교',
+      edu: '타바 귀납적 개발 모형 7단계 · 타일러 비교 · DAY 02 오답 재시험 (R01·R06 필수, R02·R04 키워드 보완)',
       medt: '논리주의·형식주의·직관주의·준경험주의 · 라카토스 반례 처리',
       math: 'DAY 02 정수론: 합동식 (이월분)'
     },
@@ -315,7 +329,8 @@ const SCHEDULE = {
       '[전공수학] DAY 02 정수론 합동식 학습지 제출',
       '[수교론] 논리주의·형식주의·직관주의·준경험주의 정리',
       '[수교론] 라카토스 반례 처리',
-      '[교육학] 타바 7단계 · 타일러 비교'
+      '[교육학] 타바 7단계 · 타일러 비교',
+      '[교육학] DAY 02 오답 재시험 (R01·R06 필수, R02·R04 키워드 보완)'
     ]
   },
   '2026-12-04': {
@@ -497,7 +512,7 @@ function render() {
   const tg = tgMin(d.mode);
 
   document.getElementById('subList').innerHTML = [
-    { k:'math', n:'전공수학 (40%)' }, { k:'medt', n:'수학교육론 (30%)' }, { k:'edu', n:'교육학 (30%)' }
+    { k:'math', n:'전공수학 (40%)', s:'전공수학' }, { k:'medt', n:'수학교육론 (30%)', s:'수학교육론' }, { k:'edu', n:'교육학 (30%)', s:'교육학' }
   ].map(s => {
     const mins = ((d.seconds[s.k]||0)/60).toFixed(1);
     const link = (d.sheets && d.sheets[s.k]) || DRIVE_MAP[s.k].sheet;
@@ -506,10 +521,11 @@ function render() {
       <div class="sub-topic">${d.topics[s.k]||'-'}</div>
       <div class="btn-row">
         <a class="m-btn pri" href="${link}" target="_blank">학습지</a>
-        <a class="m-btn" href="${DRIVE_MAP[s.k].submit}" target="_blank">제출</a>
+        <a class="m-btn" href="${DRIVE_MAP[s.k].submit}" target="_blank">답안함</a>
         <a class="m-btn" href="${DRIVE_MAP[s.k].grade}" target="_blank">채점</a>
         <button class="m-btn" onclick="modMin('${s.k}')">시간수정</button>
       </div>
+      <a class="mail-btn" href="${MAIL_TO[s.k]}">📤 ${s.s} 제출 (자동 채점)</a>
     </div>`;
   }).join('');
 
@@ -583,7 +599,7 @@ function render() {
   document.getElementById('statTop').innerHTML = `누적 <b>${((te+tm+ta)/3600).toFixed(1)}시간</b> · 교 ${Math.round(te/60)}분 / 수 ${Math.round(tm/60)}분 / 전 ${Math.round(ta/60)}분`;
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/1 휴식 처리(전체 1일 순연), 주간 잔여분은 12/5~12/6 모드B';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/3 교육학 DAY 02 오답 재시험 추가 · 12/1 휴식(전체 1일 순연), 주간 잔여분은 12/5~12/6 모드B';
 
 }
 
