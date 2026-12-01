@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#1f4e5f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="2028 임용플래너" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>2028 임용 AI 합숙학원 (폰 전용)</title>
+  <style>
+    :root {
+      --bg: #f6f5f0; --card: #ffffff; --sub: #efede6;
+      --ink: #17181a; --muted: #5b5e63; --line: #e2dfd5;
+      --pri: #1f4e5f; --acc: #f2b705; --ok: #2b6e52; --err: #b42318;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Noto Sans KR", sans-serif;
+      background: var(--bg); color: var(--ink);
+      padding-bottom: calc(74px + env(safe-area-inset-bottom));
+      font-size: 15px; line-height: 1.5;
+    }
+    .topbar {
+      background: var(--pri); color: #fff;
+      padding: 12px 16px; position: sticky; top: 0; z-index: 40;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .topbar-title { font-size: 15px; font-weight: 800; margin: 0; }
+    .topbar-sub { font-size: 11px; opacity: 0.85; }
+    .dday { background: var(--acc); color: var(--ink); font-weight: 900; font-size: 12px; padding: 4px 10px; border-radius: 999px; }
+
+    /* 폰 한손 조작 최적화 타이머 바 */
+    .timer-sticky {
+      background: #17181a; color: #fff;
+      padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      position: sticky; top: 54px; z-index: 35; border-bottom: 1px solid #2b2e33;
+    }
+    .timer-left { display: flex; align-items: center; gap: 8px; }
+    .timer-sec { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 21px; font-weight: 800; letter-spacing: 0.03em; }
+    .t-btn {
+      border: none; border-radius: 8px; padding: 8px 11px; font-size: 12px; font-weight: 800; cursor: pointer;
+      min-height: 36px; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .t-start { background: var(--acc); color: var(--ink); }
+    .t-pause { background: #e5e7eb; color: #111827; }
+    .t-resume { background: #34d399; color: #064e3b; }
+    .t-stop { background: #f87171; color: #450a0a; }
+
+    .wrap { padding: 12px 14px; max-width: 680px; margin: 0 auto; }
+    .box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .box-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .box-hd h2 { margin: 0; font-size: 15px; font-weight: 800; }
+
+    .sub-stack { display: flex; flex-direction: column; gap: 10px; }
+    .sub-item { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #fcfbf8; }
+    .sub-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 14px; }
+    .sub-topic { font-size: 13px; color: var(--ink); margin: 6px 0 10px 0; }
+    .btn-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .m-btn {
+      border: 1px solid var(--line); background: #fff; color: var(--ink);
+      border-radius: 8px; padding: 8px 4px; font-size: 12px; font-weight: 700;
+      text-align: center; text-decoration: none; cursor: pointer; min-height: 36px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .m-btn.pri { background: var(--pri); color: #fff; border-color: var(--pri); }
+
+    .chk-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #f0eee6; min-height: 46px; }
+    .chk-row:last-child { border-bottom: none; }
+    .chk-row.done span { text-decoration: line-through; color: var(--muted); }
+    .chk-row input[type="checkbox"] { width: 20px; height: 20px; flex-shrink: 0; }
+
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-day { border: 1px solid var(--line); border-radius: 9px; min-height: 54px; padding: 5px 3px; text-align: center; background: #fff; cursor: pointer; font-size: 11px; }
+    .cal-day.sel { border: 2px solid var(--pri); background: #edf5f8; font-weight: 800; }
+
+    .card-panel { min-height: 210px; border: 1.5px solid var(--pri); border-radius: 14px; padding: 16px; background: #fff; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+    .rate-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+
+    input, select { border: 1px solid var(--line); border-radius: 9px; padding: 8px 10px; font-size: 14px; background: #fff; }
+    .hidden { display: none !important; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { border-bottom: 1px solid var(--line); padding: 8px 4px; text-align: left; }
+
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: #fff; border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(6, 1fr); z-index: 50;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .bottom-nav button {
+      border: none; background: none; padding: 8px 2px; font-size: 10px; font-weight: 700;
+      color: var(--muted); cursor: pointer; min-height: 52px;
+    }
+    .bottom-nav button.active { color: var(--pri); font-weight: 900; background: #f2f7f9; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div>
+      <div class="topbar-title">2028 서울 중등수학 임용</div>
+      <div id="syncTxt" class="topbar-sub">폰 전용 · Gemini 무료 연동</div>
+    </div>
+    <span id="ddayTxt" class="dday">D-360</span>
+  </div>
+
+  <div class="timer-sticky">
+    <div class="timer-left">
+      <select id="tSub" style="width:auto;padding:6px 8px;font-size:12px;background:#26292e;color:#fff;border-color:#444;">
+        <option value="math">전공</option>
+        <option value="medt">수교론</option>
+        <option value="edu">교육학</option>
+      </select>
+      <span id="tClock" class="timer-sec">00:00:00</span>
+    </div>
+    <div style="display:flex;gap:5px;">
+      <button id="bStart" class="t-btn t-start" onclick="tStart()">시작</button>
+      <button id="bPause" class="t-btn t-pause hidden" onclick="tPause()">일시정지</button>
+      <button id="bResume" class="t-btn t-resume hidden" onclick="tResume()">재개</button>
+      <button id="bStop" class="t-btn t-stop hidden" onclick="tStop()">저장</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <section id="v-today">
+      <div class="box">
+        <div class="box-hd">
+          <h2 id="dayTitle">2026-12-01</h2>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="modeSel" style="width:auto;padding:6px 8px;font-size:12px;" onchange="setMode(this.value)">
+              <option value="A">모드A(150m)</option>
+              <option value="B">모드B(600m)</option>
+              <option value="C">모드C(45m)</option>
+              <option value="REST">휴식</option>
+            </select>
+            <button class="m-btn pri" style="width:auto;padding:6px 10px;" onclick="syncNow()">동기화</button>
+          </div>
+        </div>
+        <div id="orderNote" style="background:var(--sub);padding:9px 11px;border-radius:10px;font-size:12px;margin-bottom:10px;"></div>
+        <div id="subList" class="sub-stack"></div>
+      </div>
+
+      <div class="box">
+        <div class="box-hd">
+          <h2>체크리스트 (<span id="chkRate">0%</span>)</h2>
+          <button class="m-btn" style="width:auto;padding:6px 10px;" onclick="addChk()">+ 추가</button>
+        </div>
+        <div id="chkItems"></div>
+      </div>
+    </section>
+
+    <section id="v-cal" class="hidden">
+      <div class="box">
+        <div class="box-hd">
+          <button class="m-btn" style="width:auto;" onclick="shiftM(-1)">◀</button>
+          <h2 id="calTitle">2026-12</h2>
+          <button class="m-btn" style="width:auto;" onclick="shiftM(1)">▶</button>
+        </div>
+        <div id="calCells" class="cal-grid"></div>
+      </div>
+      <div class="box">
+        <div class="box-hd">
+          <h2 id="selTitle">날짜 상세</h2>
+          <button class="m-btn pri" style="width:auto;padding:6px 10px;" onclick="newDayTask()">+ 과제 생성</button>
+        </div>
+        <div id="selBody" style="font-size:13px;"></div>
+      </div>
+    </section>
+
+    <section id="v-curr" class="hidden">
+      <div class="box">
+        <div class="box-hd"><h2>커리큘럼 & 취약단원</h2></div>
+        <div style="background:#fbeae8;padding:10px;border-radius:10px;font-size:12px;margin-bottom:10px;">
+          <b>취약 보완:</b> [수교론] 근대·현대화 비교, 새수학·기본으로 돌아가기, NCTM 아젠다, 함수적 사고 수업(12/1 재시험) · [전공수학] 약수·소인수분해 보충
+        </div>
+        <table><thead><tr><th>기간</th><th>교육학</th><th>수교론</th><th>전공</th></tr></thead><tbody id="currTbody"></tbody></table>
+      </div>
+    </section>
+
+    <section id="v-cards" class="hidden">
+      <div class="box">
+        <div class="box-hd"><h2>누적 암기카드</h2><span id="cardMeta" style="font-size:12px;color:var(--muted);"></span></div>
+        <div id="cardPanel" class="card-panel"></div>
+      </div>
+    </section>
+
+    <section id="v-stats" class="hidden">
+      <div class="box">
+        <div class="box-hd"><h2>학습통계</h2></div>
+        <div id="statTop" style="background:var(--sub);padding:10px;border-radius:10px;font-size:13px;margin-bottom:10px;"></div>
+        <table><thead><tr><th>날짜</th><th>교육학</th><th>수교론</th><th>전공</th><th>합계</th></tr></thead><tbody id="statTbody"></tbody></table>
+      </div>
+    </section>
+
+    <section id="v-set" class="hidden">
+      <div class="box">
+        <div class="box-hd"><h2>연동 & 백업</h2></div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:13px;">
+          <div><label>Apps Script 웹앱 URL</label><input id="inUrl" placeholder="https://script.google.com/macros/s/.../exec" onchange="saveConn()" /></div>
+          <div><label>개인 API 시크릿 키</label><input id="inSecret" type="password" placeholder="API_SECRET" onchange="saveConn()" /></div>
+          <div><label>1차 시험일</label><input type="date" id="inExam" value="2027-11-27" onchange="st.examDate=this.value;save();render();" /></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="m-btn pri" onclick="expJson()">JSON 백업</button>
+            <label class="m-btn">JSON 복원<input type="file" accept=".json" style="display:none;" onchange="impJson(event)" /></label>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="active" onclick="goV('today',this)">🏠<br/>오늘</button>
+    <button onclick="goV('cal',this)">📅<br/>달력</button>
+    <button onclick="goV('curr',this)">📚<br/>진도</button>
+    <button onclick="goV('cards',this)">🧠<br/>카드</button>
+    <button onclick="goV('stats',this)">📊<br/>통계</button>
+    <button onclick="goV('set',this)">⚙️<br/>설정</button>
+  </nav>
+
+<script>
+const DRIVE_MAP = {
+  edu:  { sheet: 'https://drive.google.com/drive/folders/1sulDGdlCBof7RKgKyUFYwbvIEzxP3uBR', submit: 'https://drive.google.com/drive/folders/1XOQ_7CIrDtSkzNal4z5AJilbEuAEt0cM', grade: 'https://drive.google.com/drive/folders/1kGEaozP-BVmF1ygK6dVTjP8-6mxuQam8' },
+  medt: { sheet: 'https://drive.google.com/drive/folders/1WW8SicgWMOm0tK1dDhW8Zd0GDVhyjU0q', submit: 'https://drive.google.com/drive/folders/1-UofmhoUfUyyGzGK9382hcT1gtiQMtdm', grade: 'https://drive.google.com/drive/folders/1dKKZE-HHj-TrDUZbz0_Ectu-zO2l7heh' },
+  math: { sheet: 'https://drive.google.com/drive/folders/1E6mtD5GyOViy2-Wp5txBfNwbuGetToH-', submit: 'https://drive.google.com/drive/folders/1yZOEmdvFUobzYTn5h2E32gWDtLqdg8r5', grade: 'https://drive.google.com/drive/folders/19Y5whUz9icYAtbRD8DQ9Q5p73V3nLTTK' }
+};
+
+let st = JSON.parse(localStorage.getItem('math2028_phone_v1') || 'null') || {
+  gasUrl: '', gasSecret: '', examDate: '2027-11-27', curDate: '2026-12-01', calMonth: '2026-12', selDate: '2026-12-01',
+  timer: { running: false, paused: false, sub: 'math', sec: 0, lastTick: null, date: '2026-12-01' },
+  days: {
+    '2026-11-29': { mode: 'B', seconds: { edu: 10800, medt: 10800, math: 14400 }, topics: { edu: '기초 진단', medt: '기초 진단', math: '정수론 기초 진단' }, checklist: [{ text: 'DAY 00 진단 완료', done: true }] },
+    '2026-11-30': { mode: 'A', seconds: { edu: 3528, medt: 13128, math: 0 }, topics: { edu: '교육과정 개념·유형', medt: '수학교육사(11/18점)', math: '약수·소인수분해(이월)' }, checklist: [
+      { text: '[교육학] 주간 교재 2~5쪽 정독', done: true },
+      { text: '[수교론] 수학교육사 인출(4문항 재시험)', done: true },
+      { text: '[전공수학] 약수·소인수분해 문제', done: false }
+    ]},
+    '2026-12-01': {
+      mode: 'A', seconds: { edu: 0, medt: 0, math: 0 },
+      order: '1순위 전공수학(전일 0분 보충·합동식) → 2순위 수교론(피아제+재시험) → 3순위 교육학(타일러)',
+      topics: { edu: '타일러 모형(교재 6~8쪽)', medt: '피아제(5~6쪽)+11/30 4문항 재시험', math: '정수론 선수개념·합동식(DAY 02)' },
+      checklist: [
+        { text: '[전공수학] DAY 02 합동식 학습지 제출', done: false },
+        { text: '[수교론] 11/30 오답 4문항 재시험 제출', done: false },
+        { text: '[수교론] 피아제 교재 5~6쪽 & 카드 9장', done: false },
+        { text: '[교육학] 타일러 모형 6~8쪽 & 카드 9장', done: false }
+      ]
+    }
+  },
+  cards: [
+    { id: 'EDU-001', sub: 'edu', unit: '교육과정', level: 'L2', q: '잭슨 잠재적 교육과정 3대 원천은?', a: '군집성, 상찬·평가, 권력', sourceDate: '2026-11-30', scheduledDate: '2026-11-30', nextReview: '2026-12-01', streak: 0, lapses: 1, totalReviews: 2, fullRecalls: 0 },
+    { id: 'MEDT-001', sub: 'medt', unit: '수학교육사', level: 'L3', q: '근대화 운동과 현대화 운동(새수학) 핵심 차이는?', a: '근대화: 실용성·직관·함수적 사고 / 현대화: 현대수학 조기 도입·논리적 엄밀성', sourceDate: '2026-11-30', scheduledDate: '2026-11-30', nextReview: '2026-12-01', streak: 0, lapses: 1, totalReviews: 2, fullRecalls: 0 },
+    { id: 'EDU-002', sub: 'edu', unit: '타일러', level: 'L1', q: '타일러 잠정적 목표 3자원과 2거름체는?', a: '자원: 학습자·사회생활·교과전문가 / 거름체: 교육철학·학습심리학', sourceDate: '2026-12-01', scheduledDate: '2026-12-01', nextReview: '2026-12-01', streak: 0, lapses: 0, totalReviews: 0, fullRecalls: 0 },
+    { id: 'EDU-FUTURE', sub: 'edu', unit: '타바', level: 'L2', q: '타바 귀납적 개발 출발점은?', a: '현장 요구 진단 및 단원 개발', sourceDate: '2026-11-29', scheduledDate: '2026-12-02', nextReview: '2026-12-02', streak: 0, lapses: 0, totalReviews: 0, fullRecalls: 0 }
+  ],
+  cIdx: 0, cShow: false,
+  curr: [
+    { p: '12/1주', e: '교육학개론·교육과정', m: '수교사·철학·심리', a: '정수론(약수·합동식)' },
+    { p: '12/2주', e: '교육심리(발달·학습)', m: '브루너·딘즈·피아제·듀이', a: '선형대수(행렬식·기저)' },
+    { p: '12/3주', e: '동기·지능·창의성', m: '오수벨·비고츠키·프로이덴탈', a: '선형변환·고유값·내적' },
+    { p: '12/4주', e: '교육방법·교육공학', m: '문제해결·반힐레', a: '이산수학·미적분' }
+  ]
+};
+
+function save() { localStorage.setItem('math2028_phone_v1', JSON.stringify(st)); }
+function fmt(s) {
+  const h = String(Math.floor(s/3600)).padStart(2,'0');
+  const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
+  const sc = String(s%60).padStart(2,'0');
+  return `${h}:${m}:${sc}`;
+}
+function tick() {
+  const t = st.timer;
+  if (!t.running) return;
+  const now = Date.now();
+  const d = Math.floor((now - t.lastTick)/1000);
+  if (d >= 1) {
+    t.sec += d; t.lastTick += d*1000;
+    const kst = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+    if (t.date && t.date !== kst) {
+      if (!st.days[t.date]) st.days[t.date] = { mode:'A', seconds:{edu:0,medt:0,math:0}, topics:{}, checklist:[] };
+      st.days[t.date].seconds[t.sub] = (st.days[t.date].seconds[t.sub] || 0) + t.sec;
+      t.date = kst; t.sec = 0;
+    }
+    save(); syncT();
+  }
+}
+function syncT() {
+  const t = st.timer;
+  document.getElementById('tSub').value = t.sub;
+  document.getElementById('tClock').textContent = fmt(t.sec);
+  document.getElementById('bStart').classList.toggle('hidden', t.running || t.paused);
+  document.getElementById('bPause').classList.toggle('hidden', !t.running);
+  document.getElementById('bResume').classList.toggle('hidden', !t.paused);
+  document.getElementById('bStop').classList.toggle('hidden', !t.running && !t.paused);
+}
+function tStart() { if (st.timer.running) return; st.timer.sub = document.getElementById('tSub').value; st.timer.running = true; st.timer.paused = false; st.timer.lastTick = Date.now(); save(); syncT(); }
+function tPause() { tick(); st.timer.running = false; st.timer.paused = true; save(); syncT(); }
+function tResume() { if (st.timer.running) return; st.timer.running = true; st.timer.paused = false; st.timer.lastTick = Date.now(); save(); syncT(); }
+function tStop() {
+  tick();
+  const d = st.curDate;
+  if (!st.days[d]) st.days[d] = { mode:'A', seconds:{edu:0,medt:0,math:0}, topics:{}, checklist:[] };
+  st.days[d].seconds[st.timer.sub] = (st.days[d].seconds[st.timer.sub] || 0) + st.timer.sec;
+  st.timer = { running:false, paused:false, sub:st.timer.sub, sec:0, lastTick:null, date:d };
+  save(); syncT(); render();
+}
+setInterval(tick, 500);
+
+function goV(id, btn) {
+  document.querySelectorAll('section[id^="v-"]').forEach(s => s.classList.add('hidden'));
+  document.getElementById('v-' + id).classList.remove('hidden');
+  document.querySelectorAll('.bottom-nav button').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+function tgMin(m) { return m==='A'?{edu:45,medt:45,math:60}:m==='B'?{edu:180,medt:180,math:240}:m==='C'?{edu:15,medt:15,math:15}:{edu:0,medt:0,math:0}; }
+
+function render() {
+  syncT();
+  const d = st.days[st.curDate] || { mode:'A', seconds:{edu:0,medt:0,math:0}, topics:{}, checklist:[], sheets:{} };
+  document.getElementById('ddayTxt').textContent = 'D-' + Math.ceil((new Date(st.examDate)-new Date(st.curDate))/86400000);
+  document.getElementById('dayTitle').textContent = st.curDate;
+  document.getElementById('modeSel').value = d.mode;
+  document.getElementById('orderNote').textContent = '순서: ' + (d.order || '전공수학 → 수학교육론 → 교육학');
+  const tg = tgMin(d.mode);
+
+  document.getElementById('subList').innerHTML = [
+    { k:'math', n:'전공수학 (40%)' }, { k:'medt', n:'수학교육론 (30%)' }, { k:'edu', n:'교육학 (30%)' }
+  ].map(s => {
+    const mins = ((d.seconds[s.k]||0)/60).toFixed(1);
+    const link = (d.sheets && d.sheets[s.k]) || DRIVE_MAP[s.k].sheet;
+    return `<div class="sub-item">
+      <div class="sub-top"><span>${s.n}</span><span>${mins}/${tg[s.k]}분</span></div>
+      <div class="sub-topic">${d.topics[s.k]||'-'}</div>
+      <div class="btn-row">
+        <a class="m-btn pri" href="${link}" target="_blank">학습지</a>
+        <a class="m-btn" href="${DRIVE_MAP[s.k].submit}" target="_blank">제출</a>
+        <a class="m-btn" href="${DRIVE_MAP[s.k].grade}" target="_blank">채점</a>
+        <button class="m-btn" onclick="modMin('${s.k}')">시간수정</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  const list = d.checklist || [];
+  document.getElementById('chkRate').textContent = list.length ? Math.round(list.filter(x=>x.done).length/list.length*100)+'%' : '0%';
+  document.getElementById('chkItems').innerHTML = list.map((c,i)=>`<div class="chk-row ${c.done?'done':''}"><label style="display:flex;gap:8px;align-items:center;flex:1;"><input type="checkbox" ${c.done?'checked':''} onchange="st.days['${st.curDate}'].checklist[${i}].done=!st.days['${st.curDate}'].checklist[${i}].done;save();render();"/><span>${c.text}</span></label><button class="m-btn" style="width:auto;padding:4px 8px;" onclick="mvChk(${i})">내일</button></div>`).join('');
+
+  const [y,m] = st.calMonth.split('-').map(Number);
+  document.getElementById('calTitle').textContent = `${y}-${String(m).padStart(2,'0')}`;
+  const fd = new Date(y,m-1,1).getDay(), ld = new Date(y,m,0).getDate();
+  let ch = '';
+  for(let i=0;i<fd;i++) ch+='<div></div>';
+  for(let day=1;day<=ld;day++){
+    const ds = `${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const info = st.days[ds];
+    ch += `<div class="cal-day ${ds===st.selDate?'sel':''}" onclick="st.selDate='${ds}';save();render();"><div>${day}</div><div style="color:var(--pri);">${info?info.mode:''}</div></div>`;
+  }
+  document.getElementById('calCells').innerHTML = ch;
+  document.getElementById('selTitle').textContent = st.selDate;
+  const sInfo = st.days[st.selDate];
+  document.getElementById('selBody').innerHTML = sInfo
+    ? `모드 ${sInfo.mode} <button class="m-btn" style="display:inline-flex;width:auto;padding:4px 8px;" onclick="st.curDate='${st.selDate}';save();goV('today',document.querySelector('.bottom-nav button'));">오늘로 열기</button><br/>교: ${sInfo.topics.edu||'-'} / 수: ${sInfo.topics.medt||'-'} / 전: ${sInfo.topics.math||'-'}`
+    : '과제 없음 — [+ 과제 생성]으로 추가 가능';
+
+  document.getElementById('currTbody').innerHTML = st.curr.map(r=>`<tr><td><b>${r.p}</b></td><td>${r.e}</td><td>${r.m}</td><td>${r.a}</td></tr>`).join('');
+
+  const q = st.cards.filter(c => c.scheduledDate <= st.curDate && c.nextReview <= st.curDate);
+  document.getElementById('cardMeta').textContent = `가능 ${q.length}장 · 누적 ${st.cards.reduce((a,b)=>a+b.totalReviews,0)}회`;
+  if (!q.length) {
+    document.getElementById('cardPanel').innerHTML = '<b>오늘 범위 카드 완료</b><span style="font-size:12px;color:var(--muted);">이후 진도 카드는 출제하지 않습니다.</span>';
+  } else {
+    const c = q[st.cIdx % q.length];
+    document.getElementById('cardPanel').innerHTML = `<div><small>${c.id} · ${c.level} · ${c.unit}</small><div style="font-weight:800;margin-top:6px;">Q. ${c.q}</div>${st.cShow?`<div style="background:var(--sub);padding:10px;border-radius:10px;margin-top:8px;font-size:13px;">A. ${c.a}</div>`:''}</div>` +
+      (!st.cShow
+        ? `<button class="m-btn pri" style="padding:11px;" onclick="st.cShow=true;render();">정답 확인</button>`
+        : `<div class="rate-4"><button class="m-btn" style="background:#fbeae8;color:var(--err);" onclick="rCard('${c.id}',1)">다시</button><button class="m-btn" onclick="rCard('${c.id}',2)">어려움</button><button class="m-btn pri" onclick="rCard('${c.id}',3)">보통</button><button class="m-btn" style="background:var(--acc);" onclick="rCard('${c.id}',4)">쉬움</button></div>`);
+  }
+
+  let te=0, tm=0, ta=0;
+  document.getElementById('statTbody').innerHTML = Object.keys(st.days).sort().map(k=>{
+    const s = st.days[k].seconds; te+=s.edu||0; tm+=s.medt||0; ta+=s.math||0;
+    const sum = ((s.edu||0)+(s.medt||0)+(s.math||0))/60;
+    return `<tr><td>${k}</td><td>${((s.edu||0)/60).toFixed(0)}m</td><td>${((s.medt||0)/60).toFixed(0)}m</td><td>${((s.math||0)/60).toFixed(0)}m</td><td><b>${sum.toFixed(0)}m</b></td></tr>`;
+  }).join('');
+  document.getElementById('statTop').innerHTML = `총 <b>${((te+tm+ta)/3600).toFixed(1)}h</b> · 교 ${Math.round(te/60)}m / 수 ${Math.round(tm/60)}m / 전 ${Math.round(ta/60)}m`;
+  document.getElementById('inUrl').value = st.gasUrl || '';
+  document.getElementById('inSecret').value = st.gasSecret || '';
+  document.getElementById('inExam').value = st.examDate;
+}
+
+function setMode(m){ if(!st.days[st.curDate]) st.days[st.curDate]={mode:m,seconds:{edu:0,medt:0,math:0},topics:{},checklist:[]}; st.days[st.curDate].mode=m; save(); render(); }
+function addChk(){ const t=prompt('체크리스트 항목:'); if(!t)return; st.days[st.curDate].checklist.push({text:t,done:false}); save(); render(); }
+function mvChk(i){ const it=st.days[st.curDate].checklist.splice(i,1)[0]; const nx=new Date(st.curDate); nx.setDate(nx.getDate()+1); const nk=nx.toISOString().slice(0,10); if(!st.days[nk])st.days[nk]={mode:'A',seconds:{edu:0,medt:0,math:0},topics:{},checklist:[]}; st.days[nk].checklist.push(it); save(); render(); }
+function modMin(k){ const cur=((st.days[st.curDate].seconds[k]||0)/60).toFixed(1); const v=prompt('학습시간(분):',cur); if(v!==null&&!isNaN(parseFloat(v))){ st.days[st.curDate].seconds[k]=Math.round(parseFloat(v)*60); save(); render(); } }
+function shiftM(d){ const [y,m]=st.calMonth.split('-').map(Number); const dt=new Date(y,m-1+d,1); st.calMonth=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`; render(); }
+function newDayTask(){ const e=prompt('교육학:'); if(e===null)return; const m=prompt('수교론:',''); const a=prompt('전공수학:',''); st.days[st.selDate]={mode:'A',seconds:{edu:0,medt:0,math:0},topics:{edu:e,medt:m,math:a},checklist:[]}; save(); render(); }
+function rCard(id,g){
+  const c=st.cards.find(x=>x.id===id); c.totalReviews+=1; const base=new Date(st.curDate);
+  if(g===1){ c.lapses+=1; c.streak=0; st.cIdx+=1; }
+  else if(g===2){ c.streak=0; base.setDate(base.getDate()+1); c.nextReview=base.toISOString().slice(0,10); }
+  else if(g===3){ c.fullRecalls+=1; base.setDate(base.getDate()+[1,3,7,14,30,60,90][Math.min(c.streak,6)]); c.streak+=1; c.nextReview=base.toISOString().slice(0,10); }
+  else { c.fullRecalls+=1; base.setDate(base.getDate()+[1,3,7,14,30,60,90][Math.min(c.streak+1,6)]); c.streak+=2; c.nextReview=base.toISOString().slice(0,10); }
+  st.cShow=false; save(); render();
+}
+function saveConn(){ st.gasUrl=document.getElementById('inUrl').value.trim(); st.gasSecret=document.getElementById('inSecret').value.trim(); save(); }
+async function syncNow(){
+  saveConn();
+  if(!st.gasUrl||!st.gasSecret){ alert('[설정]에서 Apps Script URL과 시크릿 키를 먼저 입력하세요.'); return; }
+  const r = await fetch(`${st.gasUrl}?action=plans&token=${encodeURIComponent(st.gasSecret)}`);
+  const j = await r.json();
+  if(j.ok){ st.days={...st.days,...(j.days||{})}; save(); document.getElementById('syncTxt').textContent='동기화 '+new Date().toLocaleTimeString('ko-KR'); render(); }
+  else alert(j.error);
+}
+function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_phone_${st.curDate}.json`; a.click(); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; save(); render(); }; r.readAsText(f); }
+render();
+</script>
+</body>
+</html>
