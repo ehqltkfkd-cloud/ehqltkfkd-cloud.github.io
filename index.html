@@ -277,10 +277,10 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
   },
   cards: [
     { id: 'EDU-001', sub: 'edu', unit: '교육과정', level: 'L2', q: '잭슨(Jackson)의 잠재적 교육과정 3대 원천은 무엇인가요?', a: '군집성(Crowds), 상찬·평가(Praise), 권력(Power)', sourceDate: '2026-11-30', scheduledDate: '2026-11-30', nextReview: '2026-12-01', streak: 0, lapses: 1, totalReviews: 2, fullRecalls: 0 },
-    { id: 'EDU-002', sub: 'edu', unit: '타일러 모형', level: 'L1', q: '타일러 모형의 잠정적 교육목표 3자원과 2거름체는?', a: '자원: 학습자·현대사회·교과전문가 / 거름체: 교육철학·학습심리학', sourceDate: '2026-12-01', scheduledDate: '2026-12-01', nextReview: '2026-12-01', streak: 0, lapses: 0, totalReviews: 0, fullRecalls: 0 },
+    { id: 'EDU-002', sub: 'edu', unit: '타일러 모형', level: 'L1', q: '타일러 모형의 잠정적 교육목표 3자원과 2거름체는?', a: '자원: 학습자·현대사회·교과전문가 / 거름체: 교육철학·학습심리학', sourceDate: '2026-12-01', scheduledDate: '2026-12-02', nextReview: '2026-12-02', streak: 0, lapses: 0, totalReviews: 0, fullRecalls: 0 },
     { id: 'MEDT-001', sub: 'medt', unit: '수학교육사', level: 'L3', q: '근대화 운동(페리·클라인·무어)과 현대화 운동(새수학)의 핵심 강조점 차이는?', a: '근대화: 실용성·직관·함수적 사고 / 현대화: 현대수학(집합·대수구조) 조기 도입·논리적 엄밀성', sourceDate: '2026-11-30', scheduledDate: '2026-11-30', nextReview: '2026-12-01', streak: 0, lapses: 1, totalReviews: 2, fullRecalls: 0 },
-    { id: 'MEDT-002', sub: 'medt', unit: '피아제', level: 'L2', q: '피아제 이론에서 동화(Assimilation)와 조절(Accommodation)의 차이는?', a: '동화는 기존 스키마로 새 문제를 해석하는 보수적 적응이고, 조절은 불균형 상황에서 스키마를 수정·분화하는 능동적 적응입니다.', sourceDate: '2026-12-01', scheduledDate: '2026-12-01', nextReview: '2026-12-01', streak: 0, lapses: 0, totalReviews: 0, fullRecalls: 0 },
-    { id: 'EDU-FUTURE', sub: 'edu', unit: '타바 모형', level: 'L2', q: '타바 귀납적 개발 모형의 출발점은?', a: '현장 요구 진단 및 단원 개발', sourceDate: '2026-11-29', scheduledDate: '2026-12-02', nextReview: '2026-12-02', streak: 0, lapses: 0, totalReviews: 0, fullRecalls: 0 }
+    { id: 'MEDT-002', sub: 'medt', unit: '피아제', level: 'L2', q: '피아제 이론에서 동화(Assimilation)와 조절(Accommodation)의 차이는?', a: '동화는 기존 스키마로 새 문제를 해석하는 보수적 적응이고, 조절은 불균형 상황에서 스키마를 수정·분화하는 능동적 적응입니다.', sourceDate: '2026-12-01', scheduledDate: '2026-12-02', nextReview: '2026-12-02', streak: 0, lapses: 0, totalReviews: 0, fullRecalls: 0 },
+    { id: 'EDU-FUTURE', sub: 'edu', unit: '타바 모형', level: 'L2', q: '타바 귀납적 개발 모형의 출발점은?', a: '현장 요구 진단 및 단원 개발', sourceDate: '2026-11-29', scheduledDate: '2026-12-03', nextReview: '2026-12-03', streak: 0, lapses: 0, totalReviews: 0, fullRecalls: 0 }
   ],
   curr: [
     { p: '12/1주', e: '교육학개론·교육과정', m: '수교사·철학·심리', a: '정수론(약수·합동식)' },
@@ -292,9 +292,10 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 
 // ── 일정 데이터 (2026-12-02 04:58 · 07:03 제미나이 요청 반영) ──────────────────────
 // 12/1을 휴식 처리하여 전체 진도를 1일 순연. 주간 나머지 진도와 미완료 연습문제는
-// 12/5(토)~12/6(일) 모드 B로 일괄 배정. 학습 기록(타이머 초·완료 체크·카드)은 건드리지 않고
-// 일정 항목만 SCHEDULE_VERSION 단위로 교체한다.
-const SCHEDULE_VERSION = '2026-12-02b';
+// 12/5(토)~12/6(일) 모드 B로 일괄 배정. 학습 기록(타이머 초·완료 체크·카드 복습 상태)은 건드리지 않고
+// 일정 항목과 기본 암기카드의 예정일(BASE_CARDS)만 SCHEDULE_VERSION 단위로 함께 교체한다.
+// 2026-12-02c(07:18 제미나이 요청): 일정 순연에 맞춰 기본 암기카드 날짜·목록도 함께 동기화.
+const SCHEDULE_VERSION = '2026-12-02c';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -379,6 +380,45 @@ const SCHEDULE = {
   }
 };
 
+// ── 기본 암기카드 데이터 (SCHEDULE과 같은 SCHEDULE_VERSION에 묶여 갱신) ──────────
+// 일정이 순연·이월되면 이 표의 scheduledDate를 SCHEDULE과 같은 버전에서 고친다.
+// 마이그레이션(syncBaseCards)은 이 표를 기준으로 기본 카드의 '예정일·메타데이터'만 갱신하고,
+// 사용자의 복습 상태(nextReview·streak·lapses·totalReviews·fullRecalls 등)와 사용자 추가 카드는
+// 건드리지 않는다. 상태 필드는 화이트리스트 방식으로 보존된다.
+const BASE_CARDS = [
+  { id: 'EDU-001', sub: 'edu', unit: '교육과정', level: 'L2', q: '잭슨(Jackson)의 잠재적 교육과정 3대 원천은 무엇인가요?', a: '군집성(Crowds), 상찬·평가(Praise), 권력(Power)', sourceDate: '2026-11-30', scheduledDate: '2026-11-30' },
+  { id: 'EDU-002', sub: 'edu', unit: '타일러 모형', level: 'L1', q: '타일러 모형의 잠정적 교육목표 3자원과 2거름체는?', a: '자원: 학습자·현대사회·교과전문가 / 거름체: 교육철학·학습심리학', sourceDate: '2026-12-01', scheduledDate: '2026-12-02' },
+  { id: 'EDU-FUTURE', sub: 'edu', unit: '타바 모형', level: 'L2', q: '타바 귀납적 개발 모형의 출발점은?', a: '현장 요구 진단 및 단원 개발', sourceDate: '2026-11-29', scheduledDate: '2026-12-03' },
+  { id: 'MEDT-001', sub: 'medt', unit: '수학교육사', level: 'L3', q: '근대화 운동(페리·클라인·무어)과 현대화 운동(새수학)의 핵심 강조점 차이는?', a: '근대화: 실용성·직관·함수적 사고 / 현대화: 현대수학(집합·대수구조) 조기 도입·논리적 엄밀성', sourceDate: '2026-11-30', scheduledDate: '2026-11-30' },
+  { id: 'MEDT-002', sub: 'medt', unit: '피아제', level: 'L2', q: '피아제 이론에서 동화(Assimilation)와 조절(Accommodation)의 차이는?', a: '동화는 기존 스키마로 새 문제를 해석하는 보수적 적응이고, 조절은 불균형 상황에서 스키마를 수정·분화하는 능동적 적응입니다.', sourceDate: '2026-12-01', scheduledDate: '2026-12-02' }
+];
+const CARD_META_KEYS = ['sub', 'unit', 'level', 'q', 'a', 'sourceDate', 'scheduledDate'];
+
+function syncBaseCards() {
+  if (!Array.isArray(st.cards)) st.cards = [];
+  const norm = function(t) { return String(t || '').replace(/\s+/g, ' ').trim(); };
+  const baseIds = BASE_CARDS.map(function(b) { return b.id; });
+  BASE_CARDS.forEach(function(base) {
+    // 1) 카드 ID로 먼저 찾고, 없으면 질문 텍스트로 찾는다(다른 기본 카드에 이미 배정된 카드는 제외).
+    let c = st.cards.find(function(x) { return x && x.id === base.id; });
+    if (!c) {
+      c = st.cards.find(function(x) {
+        return x && baseIds.indexOf(x.id) === -1 && norm(x.q) === norm(base.q);
+      });
+    }
+    if (!c) {
+      // 휴대폰에 아직 없는 기본 카드는 새로 넣는다(복습 전 상태).
+      const fresh = { id: base.id, nextReview: base.scheduledDate, streak: 0, lapses: 0, totalReviews: 0, fullRecalls: 0 };
+      CARD_META_KEYS.forEach(function(k) { fresh[k] = base[k]; });
+      st.cards.push(fresh);
+      return;
+    }
+    const reviewed = (c.totalReviews || 0) + (c.fullRecalls || 0) + (c.streak || 0) + (c.lapses || 0) > 0;
+    CARD_META_KEYS.forEach(function(k) { c[k] = base[k]; }); // 예정일·주제 등 메타데이터만 교체
+    if (!reviewed) c.nextReview = base.scheduledDate;        // 복습 전 카드는 예정일을 따라 이동
+  });
+}
+
 function applySchedule() {
   if (st.scheduleVersion === SCHEDULE_VERSION) return false;
   if (!st.days || typeof st.days !== 'object') st.days = {};
@@ -406,6 +446,7 @@ function applySchedule() {
     fresh.forEach(function(it) { if (doneByText[it.text]) it.done = true; });
     day.checklist = fresh.concat(extra);
   });
+  syncBaseCards();
   st.scheduleVersion = SCHEDULE_VERSION;
   return true;
 }
@@ -561,7 +602,13 @@ function render() {
     c.scheduledDate <= st.curDate &&
     c.nextReview <= st.curDate &&
     (st.cardSub === 'ALL' || c.sub === st.cardSub)
-  );
+  ).sort((a, b) => {
+    // 오늘 진도 카드를 먼저, 그다음 지난 예정분(복습)을 최근 날짜부터 보여 준다.
+    const at = a.scheduledDate === st.curDate ? 0 : 1;
+    const bt = b.scheduledDate === st.curDate ? 0 : 1;
+    if (at !== bt) return at - bt;
+    return a.scheduledDate < b.scheduledDate ? 1 : a.scheduledDate > b.scheduledDate ? -1 : 0;
+  });
   const subLabel = st.cardSub === 'edu' ? '교육학' : st.cardSub === 'medt' ? '수학교육론' : '전체';
   document.getElementById('cardMeta').textContent = `[${subLabel}] ${q.length}장`;
 
@@ -599,7 +646,7 @@ function render() {
   document.getElementById('statTop').innerHTML = `누적 <b>${((te+tm+ta)/3600).toFixed(1)}시간</b> · 교 ${Math.round(te/60)}분 / 수 ${Math.round(tm/60)}분 / 전 ${Math.round(ta/60)}분`;
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/3 교육학 DAY 02 오답 재시험 추가 · 12/1 휴식(전체 1일 순연), 주간 잔여분은 12/5~12/6 모드B';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 기본 암기카드 날짜를 일정과 동기화(12/2 타일러·피아제, 12/3 타바) · 12/3 교육학 DAY 02 오답 재시험 · 12/1 휴식(전체 1일 순연), 주간 잔여분은 12/5~12/6 모드B';
 
 }
 
