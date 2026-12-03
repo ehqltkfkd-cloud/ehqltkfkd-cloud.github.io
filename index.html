@@ -462,6 +462,7 @@ function applySchedule() {
     });
     fresh.forEach(function(it) { if (doneByText[it.text]) it.done = true; });
     day.checklist = fresh.concat(extra);
+    if (typeof isoNow === 'function') day.updatedAt = isoNow(); // 일정이 바뀌면 드라이브 사본에도 최신 진도로 반영
   });
   syncBaseCards();
   st.scheduleVersion = SCHEDULE_VERSION;
