@@ -124,7 +124,7 @@
   <div class="topbar">
     <div>
       <div class="topbar-title">2028 서울 중등수학 임용</div>
-      <div id="syncTxt" class="topbar-sub">폰 전용 v2 · 큰 글씨·과목 분리</div>
+      <div id="syncTxt" class="topbar-sub" onclick="doSync(true)">폰 전용 v2 · 큰 글씨·과목 분리</div>
     </div>
     <span id="ddayTxt" class="dday">D-360</span>
   </div>
@@ -224,9 +224,20 @@
 
     <section id="v-set" class="hidden">
       <div class="box">
+        <div class="box-hd"><h2>Google 드라이브 자동 저장</h2></div>
+        <div style="font-size:13px;line-height:1.6;">
+          <div id="syncSetStatus" style="background:var(--sub);padding:10px 12px;border-radius:10px;margin-bottom:10px;">확인 중…</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button class="m-btn pri" onclick="doSync(true)">지금 동기화</button>
+            <a class="m-btn" href="https://drive.google.com/file/d/1C7t1OEIhYmy2T9T3yBw8HubKYYxhIF2n/view" target="_blank">드라이브 파일</a>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:8px;">타이머 저장·체크리스트·암기카드 평가 때마다 자동으로 드라이브에 저장되고, 실패하면 다시 시도합니다. 상단 Sync 표시를 눌러도 바로 동기화됩니다.</div>
+        </div>
+      </div>
+      <div class="box">
         <div class="box-hd"><h2>설정 & 백업</h2></div>
         <div style="display:flex;flex-direction:column;gap:12px;font-size:14px;">
-          <div><label><b>1차 시험일</b></label><input type="date" id="inExam" value="2027-11-27" onchange="st.examDate=this.value;save();render();" /></div>
+          <div><label><b>1차 시험일</b></label><input type="date" id="inExam" value="2027-11-27" onchange="st.examDate=this.value;save();queueSync();render();" /></div>
           <div style="font-size:13px;color:var(--muted);line-height:1.5;"><b>일정 버전</b><br/><span id="schedVer"></span></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
             <button class="m-btn pri" onclick="expJson()">JSON 백업</button>
@@ -486,6 +497,179 @@ bootToday();
 save();
 
 function save() { localStorage.setItem('math2028_phone_v2', JSON.stringify(st)); }
+
+/* ── Google Drive 자동 동기화 (2026-12-04 구축) ─────────────────────────────
+   Apps Script 웹앱(임용폰플래너_양방향동기화)이 04. 통합 학습기록/planner_sync_state.json 을
+   읽고 병합 저장한다. 서버는 학습시간이 줄거나 완료 체크가 풀리는 덮어쓰기를 하지 않으므로
+   전송이 중복되거나 실패해도 기록이 사라지지 않는다. */
+const SYNC_URL = 'https://script.google.com/macros/s/AKfycbxJk721Fy2UD13HPnWQCSv9DWWrzN7E1nUuka2n1aH1EFwd75iw5dIse-d19CYHo73L/exec';
+const SYNC_TOKEN = '679eb543b6a807e1dd748e22cfee2dd0acee0e05cb844ff2';
+const SYNC_META_KEY = 'math2028_sync_v1';
+const SYNC_DRIVE_LINK = 'https://drive.google.com/file/d/1C7t1OEIhYmy2T9T3yBw8HubKYYxhIF2n/view';
+
+let syncMeta = null;
+try { syncMeta = JSON.parse(localStorage.getItem(SYNC_META_KEY) || 'null'); } catch (e) { syncMeta = null; }
+if (!syncMeta || typeof syncMeta !== 'object') syncMeta = {};
+if (typeof syncMeta.pending !== 'number') syncMeta.pending = 0;
+if (typeof syncMeta.fail !== 'number') syncMeta.fail = 0;
+let syncBusy = false, syncTimer = null, syncRetryTimer = null, syncTry = 0;
+
+function isoNow() { return new Date().toISOString(); }
+function saveSyncMeta() { try { localStorage.setItem(SYNC_META_KEY, JSON.stringify(syncMeta)); } catch (e) {} }
+function fmtHM(iso) {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '-';
+  return d.toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+// 날짜·카드별 마지막 수정 시각(서버가 더 최신 기록을 고를 때 사용)
+function stampAll() {
+  const t = isoNow();
+  Object.keys(st.days || {}).forEach(function (d) {
+    const day = st.days[d];
+    if (day && !day.updatedAt) day.updatedAt = t;
+  });
+  (st.cards || []).forEach(function (c) { if (c && !c.updatedAt) c.updatedAt = t; });
+  save();
+}
+function touchDay(date) { if (st.days && st.days[date]) st.days[date].updatedAt = isoNow(); }
+function touchCard(id) {
+  const c = (st.cards || []).find(function (x) { return x && x.id === id; });
+  if (c) c.updatedAt = isoNow();
+}
+
+function buildSyncPayload() {
+  const days = {};
+  Object.keys(st.days || {}).forEach(function (d) {
+    const v = st.days[d];
+    if (!v) return;
+    const s = v.seconds || {};
+    days[d] = {
+      mode: v.mode || 'A',
+      seconds: { edu: s.edu || 0, medt: s.medt || 0, math: s.math || 0 },
+      order: v.order || '',
+      topics: v.topics || {},
+      checklist: (v.checklist || []).map(function (c) { return { text: c.text, done: !!c.done }; }),
+      updatedAt: v.updatedAt || isoNow()
+    };
+  });
+  const cards = (st.cards || []).map(function (c) {
+    return {
+      id: c.id, sub: c.sub, unit: c.unit, level: c.level, q: c.q, a: c.a,
+      sourceDate: c.sourceDate, scheduledDate: c.scheduledDate,
+      nextReview: c.nextReview, streak: c.streak || 0, lapses: c.lapses || 0,
+      totalReviews: c.totalReviews || 0, fullRecalls: c.fullRecalls || 0,
+      updatedAt: c.updatedAt || isoNow()
+    };
+  });
+  return {
+    schemaVersion: 1, device: 'phone-planner-web',
+    examDate: st.examDate, scheduleVersion: st.scheduleVersion,
+    deviceUpdatedAt: isoNow(), days: days, cards: cards
+  };
+}
+
+function renderSyncStatus() {
+  const el = document.getElementById('syncTxt');
+  const box = document.getElementById('syncSetStatus');
+  let top;
+  if (syncBusy) top = '☁ 드라이브 저장 중…';
+  else if (syncMeta.fail > 0) top = '☁ 연결 오류 · 눌러서 재시도';
+  else if (syncMeta.pending > 0) top = '☁ 저장 대기 ' + syncMeta.pending + '건';
+  else if (syncMeta.lastOk) top = '☁ 드라이브 자동저장 · ' + fmtHM(syncMeta.lastOk);
+  else top = '☁ 드라이브 자동저장 준비';
+  if (el) el.textContent = top;
+  if (box) {
+    const l = [];
+    l.push('<b>' + (syncBusy ? '드라이브에 저장 중…' : syncMeta.fail > 0 ? '연결 실패 — 잠시 후 자동 재시도' : syncMeta.lastOk ? '자동 저장 정상 동작 중' : '아직 동기화 전') + '</b>');
+    l.push('마지막 성공: ' + (syncMeta.lastOk ? new Date(syncMeta.lastOk).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', hour12: false }) : '-'));
+    if (syncMeta.lastTry) l.push('마지막 시도: ' + fmtHM(syncMeta.lastTry));
+    if (syncMeta.pending > 0) l.push('대기 중 변경: ' + syncMeta.pending + '건');
+    if (syncMeta.lastServer) l.push('서버 기록: ' + syncMeta.lastServer);
+    box.innerHTML = l.join('<br/>');
+  }
+}
+
+function pingServer() {
+  return fetch(SYNC_URL + '?token=' + encodeURIComponent(SYNC_TOKEN) + '&ping=1&_=' + Date.now(), { method: 'GET' })
+    .then(function (r) { return r.text(); })
+    .then(function (t) { return JSON.parse(t); });
+}
+
+function scheduleRetry() {
+  if (syncRetryTimer) return;
+  const wait = syncTry <= 0 ? 15000 : syncTry === 1 ? 60000 : 300000;
+  syncTry += 1;
+  syncRetryTimer = setTimeout(function () { syncRetryTimer = null; doSync(); }, wait);
+}
+
+function doSync(manual) {
+  if (syncBusy) { if (manual) queueSync(3000); return; }
+  syncBusy = true;
+  syncMeta.lastTry = isoNow();
+  saveSyncMeta();
+  renderSyncStatus();
+  const payload = buildSyncPayload();
+  const body = JSON.stringify({ token: SYNC_TOKEN, device: 'phone-planner-web', payload: payload });
+  fetch(SYNC_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, redirect: 'follow' })
+    .catch(function () { return null; })   // 응답 본문을 못 읽어도 저장은 됐을 수 있으므로 ping으로 확인
+    .then(function () { return pingServer(); })
+    .then(function (res) {
+      syncBusy = false;
+      if (res && res.ok) {
+        syncMeta.lastOk = isoNow();
+        syncMeta.pending = 0;
+        syncMeta.fail = 0;
+        syncTry = 0;
+        syncMeta.lastServer = '학습 ' + (res.days || 0) + '일 · 카드 ' + (res.cards || 0) + '장 · ' + fmtHM(res.updatedAt || isoNow());
+      } else {
+        syncMeta.fail += 1;
+      }
+      saveSyncMeta(); renderSyncStatus();
+      if (syncMeta.fail > 0) scheduleRetry();
+    })
+    .catch(function () {
+      syncBusy = false;
+      syncMeta.fail += 1;
+      saveSyncMeta(); renderSyncStatus(); scheduleRetry();
+    });
+}
+
+function queueSync(delay) {
+  syncMeta.pending += 1;
+  saveSyncMeta();
+  renderSyncStatus();
+  if (syncTimer) clearTimeout(syncTimer);
+  syncTimer = setTimeout(function () { syncTimer = null; doSync(); }, delay || 1500);
+}
+
+// 앱을 닫거나 화면이 꺼질 때 남은 변경을 보낸다(응답은 확인하지 않음).
+function flushSyncBeacon() {
+  if (!syncMeta.pending || syncBusy) return;
+  try {
+    const body = JSON.stringify({ token: SYNC_TOKEN, device: 'phone-planner-web', payload: buildSyncPayload() });
+    const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
+    if (navigator.sendBeacon && navigator.sendBeacon(SYNC_URL, blob)) saveSyncMeta();
+  } catch (e) {}
+}
+document.addEventListener('visibilitychange', function () {
+  if (document.hidden) flushSyncBeacon();
+  else if (syncMeta.pending > 0) queueSync(800);
+});
+window.addEventListener('pagehide', flushSyncBeacon);
+
+function initSync() {
+  stampAll();
+  renderSyncStatus();
+  if (syncMeta.pending > 0 || !syncMeta.lastOk) queueSync(1200);
+}
+// 타이머가 도는 동안에는 5분마다 한 번씩 중간 저장
+setInterval(function () {
+  if (!st.timer || !st.timer.running || syncBusy) return;
+  if (!syncMeta.lastOk || (Date.now() - new Date(syncMeta.lastOk).getTime()) > 300000) doSync();
+}, 60000);
+
 function fmt(s) {
   const h = String(Math.floor(s/3600)).padStart(2,'0');
   const m = String(Math.floor((s%3600)/60)).padStart(2,'0');
@@ -518,7 +702,7 @@ function syncT() {
   document.getElementById('bStop').classList.toggle('hidden', !t.running && !t.paused);
 }
 function tStart() { if (st.timer.running) return; st.timer.sub = document.getElementById('tSub').value; st.timer.running = true; st.timer.paused = false; st.timer.lastTick = Date.now(); save(); syncT(); }
-function tPause() { tick(); st.timer.running = false; st.timer.paused = true; save(); syncT(); }
+function tPause() { tick(); st.timer.running = false; st.timer.paused = true; save(); touchDay(st.timer.date || st.curDate); queueSync(); syncT(); }
 function tResume() { if (st.timer.running) return; st.timer.running = true; st.timer.paused = false; st.timer.lastTick = Date.now(); save(); syncT(); }
 function tStop() {
   tick();
@@ -526,7 +710,7 @@ function tStop() {
   if (!st.days[d]) st.days[d] = { mode:'A', seconds:{edu:0,medt:0,math:0}, topics:{}, checklist:[] };
   st.days[d].seconds[st.timer.sub] = (st.days[d].seconds[st.timer.sub] || 0) + st.timer.sec;
   st.timer = { running:false, paused:false, sub:st.timer.sub, sec:0, lastTick:null, date:d };
-  save(); syncT(); render();
+  save(); touchDay(d); queueSync(); syncT(); render();
 }
 setInterval(tick, 500);
 
@@ -578,7 +762,7 @@ function render() {
 
   const list = d.checklist || [];
   document.getElementById('chkRate').textContent = list.length ? Math.round(list.filter(x=>x.done).length/list.length*100)+'%' : '0%';
-  document.getElementById('chkItems').innerHTML = list.map((c,i)=>`<div class="chk-row ${c.done?'done':''}"><label style="display:flex;gap:10px;align-items:center;flex:1;"><input type="checkbox" ${c.done?'checked':''} onchange="st.days['${st.curDate}'].checklist[${i}].done=!st.days['${st.curDate}'].checklist[${i}].done;save();render();"/><span>${c.text}</span></label><button class="m-btn" style="width:auto;padding:5px 10px;" onclick="mvChk(${i})">내일</button></div>`).join('');
+  document.getElementById('chkItems').innerHTML = list.map((c,i)=>`<div class="chk-row ${c.done?'done':''}"><label style="display:flex;gap:10px;align-items:center;flex:1;"><input type="checkbox" ${c.done?'checked':''} onchange="toggleChk(${i})"/><span>${c.text}</span></label><button class="m-btn" style="width:auto;padding:5px 10px;" onclick="mvChk(${i})">내일</button></div>`).join('');
 
   const [y,m] = st.calMonth.split('-').map(Number);
   document.getElementById('calTitle').textContent = `${y}-${String(m).padStart(2,'0')}`;
@@ -653,26 +837,28 @@ function render() {
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
   if (sv) sv.textContent = SCHEDULE_VERSION + ' · 수교론 1일 순연(피아제 12/3, 수리철학·라카토스 12/4, 스켐프·추론 12/5) · 12/3 전공 DAY 01 역대입 워밍업 · 기본 암기카드 MEDT-003·004 추가(12/4)';
-
+  renderSyncStatus();
 }
 
-function setMode(m){ if(!st.days[st.curDate]) st.days[st.curDate]={mode:m,seconds:{edu:0,medt:0,math:0},topics:{},checklist:[]}; st.days[st.curDate].mode=m; save(); render(); }
-function addChk(){ const t=prompt('체크리스트 항목:'); if(!t)return; st.days[st.curDate].checklist.push({text:t,done:false}); save(); render(); }
-function mvChk(i){ const it=st.days[st.curDate].checklist.splice(i,1)[0]; const nx=new Date(st.curDate); nx.setDate(nx.getDate()+1); const nk=nx.toISOString().slice(0,10); if(!st.days[nk])st.days[nk]={mode:'A',seconds:{edu:0,medt:0,math:0},topics:{},checklist:[]}; st.days[nk].checklist.push(it); save(); render(); }
-function modMin(k){ const cur=((st.days[st.curDate].seconds[k]||0)/60).toFixed(1); const v=prompt('학습시간(분):',cur); if(v!==null&&!isNaN(parseFloat(v))){ st.days[st.curDate].seconds[k]=Math.round(parseFloat(v)*60); save(); render(); } }
+function setMode(m){ if(!st.days[st.curDate]) st.days[st.curDate]={mode:m,seconds:{edu:0,medt:0,math:0},topics:{},checklist:[]}; st.days[st.curDate].mode=m; save(); touchDay(st.curDate); queueSync(); render(); }
+function toggleChk(i){ const c=st.days[st.curDate].checklist[i]; if(!c)return; c.done=!c.done; save(); touchDay(st.curDate); queueSync(); render(); }
+function addChk(){ const t=prompt('체크리스트 항목:'); if(!t)return; st.days[st.curDate].checklist.push({text:t,done:false}); save(); touchDay(st.curDate); queueSync(); render(); }
+function mvChk(i){ const it=st.days[st.curDate].checklist.splice(i,1)[0]; const nx=new Date(st.curDate); nx.setDate(nx.getDate()+1); const nk=nx.toISOString().slice(0,10); if(!st.days[nk])st.days[nk]={mode:'A',seconds:{edu:0,medt:0,math:0},topics:{},checklist:[]}; st.days[nk].checklist.push(it); save(); touchDay(st.curDate); touchDay(nk); queueSync(); render(); }
+function modMin(k){ const cur=((st.days[st.curDate].seconds[k]||0)/60).toFixed(1); const v=prompt('학습시간(분):',cur); if(v!==null&&!isNaN(parseFloat(v))){ st.days[st.curDate].seconds[k]=Math.round(parseFloat(v)*60); save(); touchDay(st.curDate); queueSync(); render(); } }
 function shiftM(d){ const [y,m]=st.calMonth.split('-').map(Number); const dt=new Date(y,m-1+d,1); st.calMonth=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`; render(); }
-function newDayTask(){ const e=prompt('교육학:'); if(e===null)return; const m=prompt('수교론:',''); const a=prompt('전공수학:',''); st.days[st.selDate]={mode:'A',seconds:{edu:0,medt:0,math:0},topics:{edu:e,medt:m,math:a},checklist:[]}; save(); render(); }
+function newDayTask(){ const e=prompt('교육학:'); if(e===null)return; const m=prompt('수교론:',''); const a=prompt('전공수학:',''); st.days[st.selDate]={mode:'A',seconds:{edu:0,medt:0,math:0},topics:{edu:e,medt:m,math:a},checklist:[]}; touchDay(st.selDate); save(); queueSync(); render(); }
 function rCard(id,g){
   const c=st.cards.find(x=>x.id===id); c.totalReviews+=1; const base=new Date(st.curDate);
   if(g===1){ c.lapses+=1; c.streak=0; st.cIdx+=1; }
   else if(g===2){ c.streak=0; base.setDate(base.getDate()+1); c.nextReview=base.toISOString().slice(0,10); }
   else if(g===3){ c.fullRecalls+=1; base.setDate(base.getDate()+[1,3,7,14,30,60,90][Math.min(c.streak,6)]); c.streak+=1; c.nextReview=base.toISOString().slice(0,10); }
   else { c.fullRecalls+=1; base.setDate(base.getDate()+[1,3,7,14,30,60,90][Math.min(c.streak+1,6)]); c.streak+=2; c.nextReview=base.toISOString().slice(0,10); }
-  st.cShow=false; save(); render();
+  st.cShow=false; touchCard(id); save(); queueSync(); render();
 }
 function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_v2_${st.curDate}.json`; a.click(); }
-function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; save(); render(); }; r.readAsText(f); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
 render();
+initSync();
 </script>
 </body>
 </html>
