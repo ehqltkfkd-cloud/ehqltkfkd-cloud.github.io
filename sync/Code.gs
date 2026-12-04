@@ -155,6 +155,10 @@ function mergeState_(server, inc) {
         order: s.order || '',
         topics: (s.topics && typeof s.topics === 'object') ? s.topics : {},
         checklist: normCheck_(s.checklist),
+        // 2026-12-04c: 10분 타임테이블·컨디션·한 줄 회고
+        timeBlocks: normBlocks_(s.timeBlocks),
+        mood: String(s.mood || ''),
+        memo: String(s.memo || ''),
         updatedAt: srcAt
       };
       finishDay_(out.days[d]);
@@ -176,6 +180,17 @@ function mergeState_(server, inc) {
     }
     // 체크리스트: 항목 합집합 + 완료 상태 보존(OR)
     base.checklist = mergeChecklist_(base.checklist, s.checklist);
+    // 10분 타임테이블: 기존에 칠한 칸을 지우지 않는 합집합 병합(색이 있는 칸만 반영)
+    if (s.timeBlocks && typeof s.timeBlocks === 'object') {
+      if (!base.timeBlocks || typeof base.timeBlocks !== 'object') base.timeBlocks = {};
+      var incBlocks = normBlocks_(s.timeBlocks);
+      Object.keys(incBlocks).forEach(function (k) { base.timeBlocks[k] = incBlocks[k]; });
+    }
+    // 컨디션·한 줄 회고: 더 최신 날짜 기록이 있으면 그 값을 쓴다.
+    if (srcNewer) {
+      if (typeof s.mood === 'string') base.mood = s.mood;
+      if (typeof s.memo === 'string') base.memo = s.memo;
+    }
     base.updatedAt = srcNewer ? srcAt : (base.updatedAt || srcAt);
     finishDay_(base);
   });
@@ -208,6 +223,18 @@ function finishDay_(day) {
   var list = Array.isArray(day.checklist) ? day.checklist : [];
   day.checklistTotal = list.length;
   day.checklistDone = list.filter(function (c) { return c && c.done; }).length;
+}
+
+// 10분 타임테이블 색칠: "HH_M" 키에 math/medt/edu 색만 허용한다.
+function normBlocks_(blocks) {
+  var out = {};
+  if (!blocks || typeof blocks !== 'object') return out;
+  Object.keys(blocks).forEach(function (k) {
+    if (!/^([01]\d|2[0-3])_[0-5]$/.test(k)) return;
+    var v = String(blocks[k] || '');
+    if (v === 'math' || v === 'medt' || v === 'edu') out[k] = v;
+  });
+  return out;
 }
 
 function normCheck_(list) {

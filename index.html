@@ -16,6 +16,10 @@
       --pri: #1f4e5f; --acc: #f2b705; --err: #b42318;
       --edu-bg: #e3effa; --edu-fg: #184978;
       --medt-bg: #e2f3ea; --medt-fg: #1b5e3f;
+      /* 톤 다운 파스텔 3색 (2026-12-04c 제미나이 19:49 요청) */
+      --p-math: #E2B4BD; --p-math-line: #C9939E;
+      --p-medt: #B8D0C0; --p-medt-line: #95B5A0;
+      --p-edu: #B4C8DC; --p-edu-line: #8FAAC4;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -128,6 +132,78 @@
       cursor: pointer; min-height: 62px; line-height: 1.3;
     }
     .bottom-nav button.active { color: var(--pri); font-weight: 900; background: #eaf3f6; }
+
+    /* ── 2026-12-04c 오늘 화면 개편 · 10분 타임테이블 · 회고 ───────────── */
+    .rate-pill { background: var(--sub); color: var(--ink); font-size: 13px; font-weight: 900; padding: 6px 11px; border-radius: 999px; white-space: nowrap; }
+    .mode-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .mode-btn { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 11px; padding: 8px 4px; font-size: 13px; font-weight: 800; line-height: 1.25; cursor: pointer; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+    .mode-btn .mode-min { font-size: 11px; color: var(--muted); font-weight: 700; }
+    .mode-btn.active { background: var(--pri); border-color: var(--pri); color: #fff; }
+    .mode-btn.active .mode-min { color: #dbe9ee; }
+
+    .sub-item { border-left-width: 5px; }
+    .sub-item.s-math { border-left-color: var(--p-math-line); }
+    .sub-item.s-medt { border-left-color: var(--p-medt-line); }
+    .sub-item.s-edu { border-left-color: var(--p-edu-line); }
+    .sub-name { display: inline-flex; align-items: center; gap: 6px; }
+    .sub-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .s-math .sub-dot { background: var(--p-math); border: 1px solid var(--p-math-line); }
+    .s-medt .sub-dot { background: var(--p-medt); border: 1px solid var(--p-medt-line); }
+    .s-edu .sub-dot { background: var(--p-edu); border: 1px solid var(--p-edu-line); }
+    .sub-chk { margin-top: 10px; border-top: 1px dashed var(--line); padding-top: 4px; }
+    .sub-chk .chk-row { padding: 8px 0; font-size: 13.5px; min-height: 44px; }
+    .sub-chk .chk-row label { gap: 8px; }
+    .sub-chk-empty { font-size: 12.5px; color: var(--muted); padding: 8px 0; }
+    .add-chk { margin-top: 6px; width: 100%; border: 1px dashed var(--line); background: #fcfbf8; color: var(--muted); border-radius: 9px; padding: 8px; font-size: 13px; font-weight: 800; cursor: pointer; }
+    .mv-btn { border: 1px solid var(--line); background: #fff; color: var(--pri); border-radius: 8px; min-width: 36px; padding: 5px 8px; font-size: 14px; font-weight: 900; cursor: pointer; flex-shrink: 0; }
+
+    /* 10분 단위 타임테이블 */
+    .tt-palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
+    .pal-btn { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 10px; padding: 9px 2px; font-size: 12px; font-weight: 800; cursor: pointer; min-height: 42px; }
+    .pal-btn[data-sub="math"].active { background: var(--p-math); border-color: var(--p-math-line); }
+    .pal-btn[data-sub="medt"].active { background: var(--p-medt); border-color: var(--p-medt-line); }
+    .pal-btn[data-sub="edu"].active { background: var(--p-edu); border-color: var(--p-edu-line); }
+    .pal-btn[data-sub="erase"].active { background: #e5e7eb; border-color: #9ca3af; }
+    .tt-table { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; user-select: none; -webkit-user-select: none; }
+    .tt-head, .tt-row { display: grid; grid-template-columns: 46px repeat(6, 1fr); align-items: stretch; }
+    .tt-head { background: var(--sub); border-bottom: 1px solid var(--line); }
+    .tt-min { font-size: 10.5px; color: var(--muted); font-weight: 700; text-align: center; padding: 4px 0; }
+    .tt-hour { font-size: 11px; color: var(--muted); font-weight: 800; display: flex; align-items: center; justify-content: center; border-right: 1px solid #efede6; background: #fcfbf8; }
+    .tt-row { border-bottom: 1px solid #f2f0e9; }
+    .tt-row:last-child { border-bottom: none; }
+    .tt-cell { height: 22px; border-left: 1px solid #f2f0e9; cursor: pointer; touch-action: manipulation; }
+    .tt-cell.c-math { background: var(--p-math); }
+    .tt-cell.c-medt { background: var(--p-medt); }
+    .tt-cell.c-edu { background: var(--p-edu); }
+    .tt-cell:active { filter: brightness(0.94); }
+
+    /* 컨디션 스탬프 · 한 줄 회고 */
+    .mood-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .mood-btn { border: 1.5px solid var(--line); background: #fff; border-radius: 12px; padding: 10px 4px; font-size: 14px; font-weight: 800; cursor: pointer; min-height: 48px; }
+    .mood-btn.active { border-color: var(--pri); background: #eaf3f6; color: var(--pri); }
+
+    /* 주간 과목 균형 막대그래프 */
+    .bal-row { margin-bottom: 12px; }
+    .bal-top { display: flex; justify-content: space-between; align-items: baseline; font-size: 12.5px; font-weight: 800; margin-bottom: 5px; gap: 8px; }
+    .bal-top .bal-num { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .bal-track { height: 14px; background: #f0eee6; border-radius: 999px; overflow: hidden; }
+    .bal-fill { height: 100%; border-radius: 999px; box-sizing: border-box; }
+    .bal-legend { font-size: 11.5px; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+
+    /* 미루기 시트 · 집중 타이머 배너 */
+    .sheet { position: fixed; inset: 0; background: rgba(23,24,26,0.45); z-index: 80; display: flex; align-items: flex-end; justify-content: center; padding: 16px; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+    .sheet-card { background: #fff; border-radius: 16px; padding: 16px; width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 8px; }
+    .sheet-title { font-size: 16px; font-weight: 900; }
+    .sheet-text { font-size: 13px; color: var(--muted); margin-bottom: 4px; line-height: 1.45; }
+    #focusBanner { position: fixed; left: 10px; right: 10px; top: 122px; z-index: 70; background: #17181a; color: #fff; border-radius: 14px; padding: 13px 14px; font-size: 14px; line-height: 1.5; box-shadow: 0 8px 22px rgba(0,0,0,0.28); }
+    #focusBanner .fb-btns { display: flex; gap: 8px; margin-top: 9px; }
+    #focusBanner button { flex: 1; border: none; border-radius: 9px; padding: 9px 6px; font-size: 13px; font-weight: 900; cursor: pointer; background: var(--acc); color: var(--ink); }
+    #focusBanner button.ghost { background: #3a3d42; color: #fff; }
+    .timer-lines { display: flex; flex-direction: column; gap: 7px; width: 100%; }
+    .timer-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .tmode { display: flex; gap: 4px; }
+    .tm-btn { border: 1px solid #444; background: #26292e; color: #d6d8db; border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 800; cursor: pointer; min-height: 34px; }
+    .tm-btn.active { background: var(--acc); color: var(--ink); border-color: var(--acc); }
   </style>
 </head>
 <body>
@@ -140,44 +216,78 @@
   </div>
 
   <div class="timer-sticky">
-    <div class="timer-left">
-      <select id="tSub" style="width:auto;padding:7px 9px;font-size:13px;background:#26292e;color:#fff;border-color:#444;">
-        <option value="math">전공</option>
-        <option value="medt">수교론</option>
-        <option value="edu">교육학</option>
-      </select>
-      <span id="tClock" class="timer-sec">00:00:00</span>
-    </div>
-    <div style="display:flex;gap:6px;">
-      <button id="bStart" class="t-btn t-start" onclick="tStart()">시작</button>
-      <button id="bPause" class="t-btn t-pause hidden" onclick="tPause()">일시정지</button>
-      <button id="bResume" class="t-btn t-resume hidden" onclick="tResume()">재개</button>
-      <button id="bStop" class="t-btn t-stop hidden" onclick="tStop()">저장</button>
+    <div class="timer-lines">
+      <div class="timer-row">
+        <select id="tSub" style="width:auto;padding:7px 9px;font-size:13px;background:#26292e;color:#fff;border-color:#444;">
+          <option value="math">전공</option>
+          <option value="medt">수교론</option>
+          <option value="edu">교육학</option>
+        </select>
+        <div class="tmode">
+          <button id="tmStop" class="tm-btn active" onclick="setTimerMode('stop')">스톱워치</button>
+          <button id="tmFocus" class="tm-btn" onclick="setTimerMode('focus')">50분 집중</button>
+        </div>
+      </div>
+      <div class="timer-row">
+        <span id="tClock" class="timer-sec">00:00:00</span>
+        <div style="display:flex;gap:6px;">
+          <button id="bStart" class="t-btn t-start" onclick="tStart()">시작</button>
+          <button id="bPause" class="t-btn t-pause hidden" onclick="tPause()">일시정지</button>
+          <button id="bResume" class="t-btn t-resume hidden" onclick="tResume()">재개</button>
+          <button id="bStop" class="t-btn t-stop hidden" onclick="tStop()">저장</button>
+        </div>
+      </div>
     </div>
   </div>
+  <div id="focusBanner" class="hidden"></div>
 
   <div class="wrap">
     <section id="v-today">
       <div class="box">
         <div class="box-hd">
           <h2 id="dayTitle">2026-12-01</h2>
-          <select id="modeSel" style="width:auto;padding:7px 10px;font-size:13px;" onchange="setMode(this.value)">
-            <option value="A">모드A (150분)</option>
-            <option value="B">모드B (600분)</option>
-            <option value="C">모드C (45분)</option>
-            <option value="REST">휴식</option>
-          </select>
+          <span id="rateTop" class="rate-pill">달성률 0%</span>
         </div>
-        <div id="orderNote" style="background:var(--sub);padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:12px;"></div>
-        <div id="subList" class="sub-stack"></div>
+        <div id="modeBtns" class="mode-strip"></div>
+        <div id="orderNote" style="background:var(--sub);padding:10px 12px;border-radius:10px;font-size:13px;"></div>
       </div>
 
+      <!-- 과목 카드 안에 해당 과목 체크리스트를 통합 (2026-12-04c) -->
+      <div id="subList" class="sub-stack"></div>
+
+      <!-- 과목 태그가 없는 사용자 추가 항목이 있을 때만 표시 -->
+      <div id="etcBox" class="box hidden">
+        <div class="box-hd">
+          <h2>기타 할 일</h2>
+          <button class="m-btn" style="width:auto;padding:7px 12px;" onclick="addChk('etc')">+ 추가</button>
+        </div>
+        <div id="etcItems"></div>
+      </div>
+
+      <!-- 10분 단위 타임테이블 (텐미닛 플래너) -->
       <div class="box">
         <div class="box-hd">
-          <h2>체크리스트 (<span id="chkRate">0%</span>)</h2>
-          <button class="m-btn" style="width:auto;padding:7px 12px;" onclick="addChk()">+ 추가</button>
+          <h2>10분 타임테이블</h2>
+          <button id="dawnBtn" class="m-btn" style="width:auto;padding:7px 10px;font-size:12px;" onclick="toggleDawn()">새벽(00~05시) 펼치기</button>
         </div>
-        <div id="chkItems"></div>
+        <div class="tt-palette">
+          <button class="pal-btn" data-sub="math" onclick="setBrush('math')">전공수학</button>
+          <button class="pal-btn" data-sub="medt" onclick="setBrush('medt')">수교론</button>
+          <button class="pal-btn" data-sub="edu" onclick="setBrush('edu')">교육학</button>
+          <button class="pal-btn" data-sub="erase" onclick="setBrush('erase')">지우개</button>
+        </div>
+        <div id="ttTable" class="tt-table"></div>
+        <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;">팔레트를 고르고 칸을 탭하면 칠해집니다(드래그 가능). 타이머를 일시정지·저장하면 그 구간 10분 칸이 자동으로 칠해집니다.</div>
+      </div>
+
+      <!-- 오늘 한 줄 회고 & 컨디션 스탬프 -->
+      <div class="box">
+        <div class="box-hd">
+          <h2>오늘 회고</h2>
+          <span id="moodNow" style="font-size:13px;color:var(--muted);font-weight:700;"></span>
+        </div>
+        <div id="moodBtns" class="mood-strip"></div>
+        <input id="memoInput" type="text" maxlength="80" placeholder="한 줄 회고 (예: 합동식 개념은 잡혔다)" style="width:100%;margin-top:10px;" onchange="setMemo(this.value)" />
       </div>
     </section>
 
@@ -238,6 +348,11 @@
 
     <section id="v-stats" class="hidden">
       <div class="box">
+        <div class="box-hd"><h2>주간 과목 균형 (월~일)</h2><span id="balMeta" style="font-size:12px;color:var(--muted);font-weight:700;"></span></div>
+        <div id="balGraph"></div>
+        <div class="bal-legend">막대 = 실제 학습 시간 / 그 주 목표 시간(날짜별 모드 기준). 색: 전공수학 더스티 로즈 · 수학교육론 세이지 그린 · 교육학 더스티 블루</div>
+      </div>
+      <div class="box">
         <div class="box-hd"><h2>학습통계</h2></div>
         <div id="statTop" style="background:var(--sub);padding:12px;border-radius:10px;font-size:14px;margin-bottom:12px;"></div>
         <table><thead><tr><th>날짜</th><th>교육학</th><th>수교론</th><th>전공</th><th>합계</th></tr></thead><tbody id="statTbody"></tbody></table>
@@ -270,6 +385,17 @@
     </section>
   </div>
 
+  <!-- 미루기 선택 시트 -->
+  <div id="postponeSheet" class="sheet hidden">
+    <div class="sheet-card">
+      <div class="sheet-title">미완료 항목 미루기</div>
+      <div id="postponeText" class="sheet-text"></div>
+      <button id="ppTomorrow" class="m-btn pri" onclick="doPostpone('tomorrow')">내일로 미루기</button>
+      <button id="ppSaturday" class="m-btn" onclick="doPostpone('saturday')">이번 토요일(모드 B)로 미루기</button>
+      <button class="m-btn" onclick="closePostpone()">취소</button>
+    </div>
+  </div>
+
   <nav class="bottom-nav">
     <button class="active" onclick="goV('today',this)">🏠<br/>오늘</button>
     <button onclick="goV('cal',this)">📅<br/>달력</button>
@@ -288,7 +414,7 @@ const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
 let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
   examDate: '2027-11-27', curDate: TODAY, calMonth: TODAY.slice(0,7), selDate: TODAY,
   cardSub: 'ALL', cardType: 'ALL', cIdx: 0, cShow: false, requeue: { date: TODAY, ids: [] }, archOpen: [],
-  timer: { running: false, paused: false, sub: 'math', sec: 0, lastTick: null, date: TODAY },
+  timer: { running: false, paused: false, sub: 'math', mode: 'stop', sec: 0, left: 0, lastTick: null, date: TODAY, blockStart: null },
   days: {
     '2026-11-29': { mode: 'B', seconds: { edu: 10800, medt: 10800, math: 14400 }, topics: { edu: '기초 진단', medt: '기초 진단', math: '정수론 기초 진단' }, checklist: [{ text: 'DAY 00 진단 완료', done: true }] },
     '2026-11-30': { mode: 'A', seconds: { edu: 3528, medt: 13128, math: 0 }, topics: { edu: '교육과정 개념·유형', medt: '수학교육사(11/18점)', math: '약수·소인수분해(이월)' }, checklist: [
@@ -327,7 +453,11 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 // 2026-12-04b(2026-12-04 14:34 제미나이 요청): 오늘 화면 불필요 버튼(학습지·답안함·채점·시간수정·제출 mailto) 삭제,
 //   12/4~12/6 체크리스트를 과목별 세부 활동 단위로 세분화(9·8·6개), 암기카드 탭에 신규/복습 유형 필터 추가.
 //   진도(topic)·모드·순서는 2026-12-04a와 같고 체크리스트 문구만 세분화된다. 이미 완료한 항목은 문구가 같으면 완료 유지.
-const SCHEDULE_VERSION = '2026-12-04b';
+// 2026-12-04c(2026-12-04 19:45·19:49·19:51 제미나이 요청): 오늘 화면 개편(과목 카드 안 체크리스트 통합,
+//   하단 별도 체크리스트 박스 제거, 모드 원터치 전환, 10분 타임테이블, 컨디션·회고, 50분 집중 타이머,
+//   주간 과목 균형 그래프, 톤 다운 파스텔 3색). 일정 항목(진도·체크리스트 문구)·기본 카드는 2026-12-04b와 같다.
+//   새 필드(days[date].timeBlocks / mood / memo)와 기존 기록은 마이그레이션에서 건드리지 않고 그대로 보존한다.
+const SCHEDULE_VERSION = '2026-12-04c';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -498,7 +628,9 @@ function applySchedule() {
       return;
     }
     // 학습 기록(초·완료 체크)은 보존하고 일정 항목만 새 버전으로 교체
-    day.mode = p.mode;
+    // 모드는 사용자가 원터치로 고른 값(A/B/C)을 덮어쓰지 않는다. 휴식일 지정만 강제한다.
+    if (p.mode === 'REST') day.mode = 'REST';
+    else if (!day.mode || day.mode === 'REST') day.mode = p.mode;
     day.order = p.order;
     day.topics = Object.assign({}, p.topics);
     if (!day.seconds || typeof day.seconds !== 'object') day.seconds = { edu: 0, medt: 0, math: 0 };
@@ -532,7 +664,13 @@ function bootToday() {
   if (!st.curDate || st.curDate < TODAY) st.curDate = TODAY;
   if (!st.selDate || st.selDate < TODAY) st.selDate = TODAY;
   if (!st.calMonth) st.calMonth = TODAY.slice(0,7);
-  if (!st.timer) st.timer = { running: false, paused: false, sub: 'math', sec: 0, lastTick: null, date: TODAY };
+  if (!st.timer) st.timer = { running: false, paused: false, sub: 'math', mode: 'stop', sec: 0, left: 0, lastTick: null, date: TODAY, blockStart: null };
+  if (typeof st.timer.sec !== 'number') st.timer.sec = 0;
+  if (st.timer.mode !== 'focus' && st.timer.mode !== 'break') st.timer.mode = 'stop';
+  if (typeof st.timer.left !== 'number') st.timer.left = 0;
+  if (typeof st.timer.blockStart !== 'number') st.timer.blockStart = null;
+  // 닫아 둔 사이의 시간이 공부 시간으로 둔갑하지 않도록, 다시 열었을 때의 기준 시각을 지금으로 맞춘다.
+  if (st.timer.running) st.timer.lastTick = Date.now();
   if (st.cardType !== 'NEW' && st.cardType !== 'REVIEW') st.cardType = 'ALL'; // 카드 유형 필터(전체/신규/복습)
   if (st.timer.date && st.timer.date < TODAY && !st.timer.running && !st.timer.paused) st.timer.date = TODAY;
   if (!st.days[st.curDate]) st.days[st.curDate] = { mode: 'A', seconds: { edu: 0, medt: 0, math: 0 }, topics: {}, checklist: [] };
@@ -614,6 +752,10 @@ function buildSyncPayload() {
       order: v.order || '',
       topics: v.topics || {},
       checklist: (v.checklist || []).map(function (c) { return { text: c.text, done: !!c.done }; }),
+      // 2026-12-04c: 10분 타임테이블 색칠·컨디션·한 줄 회고도 드라이브 사본에 함께 남긴다.
+      timeBlocks: (v.timeBlocks && typeof v.timeBlocks === 'object') ? v.timeBlocks : {},
+      mood: v.mood || '',
+      memo: v.memo || '',
       updatedAt: v.updatedAt || isoNow()
     };
   });
@@ -763,11 +905,18 @@ function tick() {
   const d = Math.floor((now - t.lastTick)/1000);
   if (d >= 1) {
     t.sec += d; t.lastTick += d*1000;
+    // 50분 집중 / 10분 휴식 카운트다운
+    if (t.mode === 'focus' || t.mode === 'break') {
+      t.left = (t.left || 0) - d*1000;
+      save();
+      if (t.left <= 0) { finishCountdown(); return; }
+    }
     const kst = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
     if (t.date && t.date !== kst) {
-      if (!st.days[t.date]) st.days[t.date] = { mode:'A', seconds:{edu:0,medt:0,math:0}, topics:{}, checklist:[] };
+      if (!st.days[t.date]) st.days[t.date] = newDayObj('A');
       st.days[t.date].seconds[t.sub] = (st.days[t.date].seconds[t.sub] || 0) + t.sec;
       t.date = kst; t.sec = 0;
+      if (!t.blockStart) t.blockStart = now;
     }
     save(); syncT();
   }
@@ -775,23 +924,43 @@ function tick() {
 function syncT() {
   const t = st.timer;
   document.getElementById('tSub').value = t.sub;
-  document.getElementById('tClock').textContent = fmt(t.sec);
+  const countdown = (t.mode === 'focus' || t.mode === 'break');
+  document.getElementById('tClock').textContent = countdown
+    ? fmt(Math.ceil(Math.max(0, t.left || 0) / 1000)) + (t.mode === 'break' ? ' ☕' : ' 🎯')
+    : fmt(t.sec);
   document.getElementById('bStart').classList.toggle('hidden', t.running || t.paused);
   document.getElementById('bPause').classList.toggle('hidden', !t.running);
   document.getElementById('bResume').classList.toggle('hidden', !t.paused);
   document.getElementById('bStop').classList.toggle('hidden', !t.running && !t.paused);
+  const bs = document.getElementById('tmStop'), bf = document.getElementById('tmFocus');
+  if (bs) bs.classList.toggle('active', t.mode === 'stop');
+  if (bf) bf.classList.toggle('active', t.mode !== 'stop');
 }
-function tStart() { if (st.timer.running) return; st.timer.sub = document.getElementById('tSub').value; st.timer.running = true; st.timer.paused = false; st.timer.lastTick = Date.now(); save(); syncT(); }
-function tPause() { tick(); st.timer.running = false; st.timer.paused = true; save(); touchDay(st.timer.date || st.curDate); queueSync(); syncT(); }
-function tResume() { if (st.timer.running) return; st.timer.running = true; st.timer.paused = false; st.timer.lastTick = Date.now(); save(); syncT(); }
-function tStop() {
-  tick();
-  const d = st.curDate;
-  if (!st.days[d]) st.days[d] = { mode:'A', seconds:{edu:0,medt:0,math:0}, topics:{}, checklist:[] };
-  st.days[d].seconds[st.timer.sub] = (st.days[d].seconds[st.timer.sub] || 0) + st.timer.sec;
-  st.timer = { running:false, paused:false, sub:st.timer.sub, sec:0, lastTick:null, date:d };
-  save(); touchDay(d); queueSync(); syncT(); render();
+function tStart() {
+  const t = st.timer;
+  if (t.running) return;
+  t.sub = document.getElementById('tSub').value;
+  if (!t.mode) t.mode = 'stop';
+  if (t.mode !== 'stop' && (!t.left || t.left <= 0)) t.left = durationOf(t.mode);
+  t.running = true; t.paused = false; t.lastTick = Date.now();
+  if (t.mode !== 'break') t.blockStart = Date.now();  // 휴식 시간은 공부 기록에 넣지 않는다
+  save(); syncT();
 }
+function tPause() {
+  const t = st.timer;
+  if (t.running) tick();
+  t.running = false; t.paused = true;
+  if (t.blockStart) { paintRange(t.sub, t.blockStart, Date.now()); t.blockStart = null; }
+  save(); touchDay(st.curDate); queueSync(); syncT(); render();
+}
+function tResume() {
+  const t = st.timer;
+  if (t.running) return;
+  t.running = true; t.paused = false; t.lastTick = Date.now();
+  if (t.mode !== 'break') t.blockStart = Date.now();
+  save(); syncT();
+}
+function tStop() { saveTimerRun(); }
 setInterval(tick, 500);
 
 function goV(id, btn) {
@@ -801,7 +970,8 @@ function goV(id, btn) {
   btn.classList.add('active');
   render();
 }
-function tgMin(m) { return m==='A'?{edu:45,medt:45,math:60}:m==='B'?{edu:180,medt:180,math:240}:m==='C'?{edu:15,medt:15,math:15}:{edu:0,medt:0,math:0}; }
+// 모드별 과목 목표 시간(분) — 2026-12-04c: 모드 C를 전공20·수교15·교육10(총 45분)으로 조정
+function tgMin(m) { return m==='A'?{edu:45,medt:45,math:60}:m==='B'?{edu:180,medt:180,math:240}:m==='C'?{edu:10,medt:15,math:20}:{edu:0,medt:0,math:0}; }
 
 function setCardSub(sub) {
   st.cardSub = sub;
@@ -903,25 +1073,66 @@ function render() {
   const d = st.days[st.curDate] || { mode:'A', seconds:{edu:0,medt:0,math:0}, topics:{}, checklist:[], sheets:{} };
   document.getElementById('ddayTxt').textContent = 'D-' + Math.ceil((new Date(st.examDate)-new Date(st.curDate))/86400000);
   document.getElementById('dayTitle').textContent = st.curDate;
-  document.getElementById('modeSel').value = d.mode;
   document.getElementById('orderNote').textContent = d.mode === 'REST'
     ? (d.order || '휴식일 — 학습 없음')
     : '순서: ' + (d.order || '전공수학 → 수학교육론 → 교육학');
   const tg = tgMin(d.mode);
 
-  document.getElementById('subList').innerHTML = [
-    { k:'math', n:'전공수학 (40%)' }, { k:'medt', n:'수학교육론 (30%)' }, { k:'edu', n:'교육학 (30%)' }
-  ].map(s => {
-    const mins = ((d.seconds[s.k]||0)/60).toFixed(1);
-    return `<div class="sub-item">
-      <div class="sub-top"><span>${s.n}</span><span>${mins} / ${tg[s.k]}분</span></div>
-      <div class="sub-topic">${d.topics[s.k]||'-'}</div>
-    </div>`;
+  /* ── 상단: 전체 달성률 + 모드 원터치 전환 (2026-12-04c) ─────────────── */
+  const list = d.checklist || [];
+  const doneN = list.filter(function (x) { return x && x.done; }).length;
+  document.getElementById('rateTop').textContent = '달성률 ' + (list.length ? Math.round(doneN / list.length * 100) : 0) + '%';
+  document.getElementById('modeBtns').innerHTML = MODE_DEFS.map(function (md) {
+    const mt = tgMin(md[0]);
+    const tot = mt.edu + mt.medt + mt.math;
+    return '<button class="mode-btn' + (d.mode === md[0] ? ' active' : '') + '" onclick="setMode(\'' + md[0] + '\')">' +
+      '<span>' + md[1] + '</span>' +
+      (md[0] === 'REST' ? '' : '<span class="mode-min">' + md[2] + ' · ' + tot + '분</span>') +
+      '</button>';
   }).join('');
 
-  const list = d.checklist || [];
-  document.getElementById('chkRate').textContent = list.length ? Math.round(list.filter(x=>x.done).length/list.length*100)+'%' : '0%';
-  document.getElementById('chkItems').innerHTML = list.map((c,i)=>`<div class="chk-row ${c.done?'done':''}"><label style="display:flex;gap:10px;align-items:center;flex:1;"><input type="checkbox" ${c.done?'checked':''} onchange="toggleChk(${i})"/><span>${c.text}</span></label><button class="m-btn" style="width:auto;padding:5px 10px;" onclick="mvChk(${i})">내일</button></div>`).join('');
+  /* ── 과목 카드 + 카드 안에 통합된 체크리스트 ─────────────────────── */
+  document.getElementById('subList').innerHTML = SUBJECTS.map(function (s) {
+    const mins = ((d.seconds[s.k] || 0) / 60).toFixed(1);
+    const rows = list.map(function (c, i) { return { c: c, i: i }; })
+      .filter(function (o) { return o.c && chkSub(o.c) === s.k; });
+    const rowsHtml = rows.length ? rows.map(function (o) {
+      const c = o.c;
+      return '<div class="chk-row ' + (c.done ? 'done' : '') + '">' +
+        '<label style="display:flex;gap:8px;align-items:center;flex:1;"><input type="checkbox" ' + (c.done ? 'checked' : '') + ' onchange="toggleChk(' + o.i + ')"/><span>' + escHtml(chkLabel(c)) + '</span></label>' +
+        (c.done ? '' : '<button class="mv-btn" onclick="askPostpone(' + o.i + ')" aria-label="미루기">→</button>') +
+        '</div>';
+    }).join('') : '<div class="sub-chk-empty">이 과목 체크리스트가 없습니다.</div>';
+    return '<div class="sub-item ' + s.cls + '">' +
+      '<div class="sub-top"><span class="sub-name"><span class="sub-dot"></span>' + s.n + '</span><span>' + mins + ' / ' + tg[s.k] + '분</span></div>' +
+      '<div class="sub-topic">' + escHtml(d.topics[s.k] || '-') + '</div>' +
+      '<div class="sub-chk">' + rowsHtml +
+        '<button class="add-chk" onclick="addChk(\'' + s.k + '\')">+ ' + s.short + ' 할 일 추가</button>' +
+      '</div>' +
+      '</div>';
+  }).join('');
+
+  /* ── 과목 태그 없는 사용자 항목 → '기타 할 일' (있을 때만 표시) ────── */
+  const etc = list.map(function (c, i) { return { c: c, i: i }; })
+    .filter(function (o) { return o.c && chkSub(o.c) === 'etc'; });
+  const etcBox = document.getElementById('etcBox');
+  if (etc.length) {
+    etcBox.classList.remove('hidden');
+    document.getElementById('etcItems').innerHTML = etc.map(function (o) {
+      const c = o.c;
+      return '<div class="chk-row ' + (c.done ? 'done' : '') + '">' +
+        '<label style="display:flex;gap:10px;align-items:center;flex:1;"><input type="checkbox" ' + (c.done ? 'checked' : '') + ' onchange="toggleChk(' + o.i + ')"/><span>' + escHtml(chkLabel(c)) + '</span></label>' +
+        (c.done ? '' : '<button class="mv-btn" onclick="askPostpone(' + o.i + ')" aria-label="미루기">→</button>') +
+        '</div>';
+    }).join('');
+  } else {
+    etcBox.classList.add('hidden');
+    document.getElementById('etcItems').innerHTML = '';
+  }
+
+  /* ── 10분 타임테이블 · 오늘 회고 ──────────────────────────────── */
+  renderTT(d);
+  renderMood(d);
 
   const [y,m] = st.calMonth.split('-').map(Number);
   document.getElementById('calTitle').textContent = `${y}-${String(m).padStart(2,'0')}`;
@@ -940,7 +1151,7 @@ function render() {
     ? `모드 ${sInfo.mode} <button class="m-btn" style="display:inline-flex;width:auto;padding:5px 10px;" onclick="st.curDate='${st.selDate}';save();goV('today',document.querySelector('.bottom-nav button'));">오늘로 열기</button><br/><br/>교: ${sInfo.topics.edu||'-'}<br/>수: ${sInfo.topics.medt||'-'}<br/>전: ${sInfo.topics.math||'-'}`
     : '과제 없음 — [+ 과제 생성]으로 추가 가능';
 
-  document.getElementById('currTbody').innerHTML = st.curr.map(r=>`<tr><td><b>${r.p}</b></td><td>${r.e}</td><td>${r.m}</td><td>${r.a}</td></tr>`).join('');
+  document.getElementById('currTbody').innerHTML = (st.curr || []).map(r=>`<tr><td><b>${r.p}</b></td><td>${r.e}</td><td>${r.m}</td><td>${r.a}</td></tr>`).join('');
 
   ['ALL','edu','medt'].forEach(k => {
     const el = document.getElementById('tab-' + (k==='ALL'?'all':k));
@@ -1012,16 +1223,366 @@ function render() {
     return `<tr><td>${k}</td><td>${((s.edu||0)/60).toFixed(0)}m</td><td>${((s.medt||0)/60).toFixed(0)}m</td><td>${((s.math||0)/60).toFixed(0)}m</td><td><b>${sum.toFixed(0)}m</b></td></tr>`;
   }).join('');
   document.getElementById('statTop').innerHTML = `누적 <b>${((te+tm+ta)/3600).toFixed(1)}시간</b> · 교 ${Math.round(te/60)}분 / 수 ${Math.round(tm/60)}분 / 전 ${Math.round(ta/60)}분`;
+  renderBalance();
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 오늘 화면 과목 카드 버튼 정리(과목명·목표 대비 학습시간·학습 범위만) · 12/4~12/6 체크리스트 세분화 · 암기카드 신규/복습 유형 필터 추가(기존 기록·드라이브 동기화 유지)';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 오늘 화면 과목 카드 안 체크리스트 통합 · 모드 원터치 전환 · 10분 타임테이블 · 컨디션·회고 · 50분 집중 타이머 · 주간 과목 균형 그래프 · 톤 다운 파스텔 3색(기존 기록·드라이브 동기화 유지)';
   renderSyncStatus();
 }
 
-function setMode(m){ if(!st.days[st.curDate]) st.days[st.curDate]={mode:m,seconds:{edu:0,medt:0,math:0},topics:{},checklist:[]}; st.days[st.curDate].mode=m; save(); touchDay(st.curDate); queueSync(); render(); }
+function setMode(m){ if(!st.days[st.curDate]) st.days[st.curDate]=newDayObj(m); st.days[st.curDate].mode=m; save(); touchDay(st.curDate); queueSync(); render(); }
 function toggleChk(i){ const c=st.days[st.curDate].checklist[i]; if(!c)return; c.done=!c.done; save(); touchDay(st.curDate); queueSync(); render(); }
-function addChk(){ const t=prompt('체크리스트 항목:'); if(!t)return; st.days[st.curDate].checklist.push({text:t,done:false}); save(); touchDay(st.curDate); queueSync(); render(); }
-function mvChk(i){ const it=st.days[st.curDate].checklist.splice(i,1)[0]; const nx=new Date(st.curDate); nx.setDate(nx.getDate()+1); const nk=nx.toISOString().slice(0,10); if(!st.days[nk])st.days[nk]={mode:'A',seconds:{edu:0,medt:0,math:0},topics:{},checklist:[]}; st.days[nk].checklist.push(it); save(); touchDay(st.curDate); touchDay(nk); queueSync(); render(); }
+
+/* ══ 2026-12-04c 편의 기능 ══════════════════════════════════════════════
+   1) 과목 카드 안 체크리스트(과목 태그/sub 로 분류)와 미루기 버튼
+   2) 모드 원터치 전환용 정의
+   3) 10분 타임테이블(색칠·지우개·타이머 자동 색칠)
+   4) 컨디션 스탬프·한 줄 회고
+   5) 주간 과목 균형 그래프 / 50분 집중·10분 휴식 타이머                     */
+const SUBJECTS = [
+  { k: 'math', n: '전공수학 (40%)', short: '전공수학', cls: 's-math' },
+  { k: 'medt', n: '수학교육론 (30%)', short: '수교론', cls: 's-medt' },
+  { k: 'edu',  n: '교육학 (30%)',   short: '교육학', cls: 's-edu' }
+];
+const MODE_DEFS = [['A', '모드 A', '150분'], ['B', '모드 B', '600분'], ['C', '모드 C', '45분'], ['REST', '휴식', '']];
+const MOOD_DEFS = [['good', '😊 좋음'], ['ok', '😐 보통'], ['tired', '😴 피곤']];
+const CHK_TAG = { math: '[전공수학] ', medt: '[수교론] ', edu: '[교육학] ' };
+
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function newDayObj(mode) {
+  return { mode: mode || 'A', seconds: { edu: 0, medt: 0, math: 0 }, topics: {}, checklist: [], timeBlocks: {} };
+}
+// 항목의 과목 구분: sub 속성 우선, 없으면 문구 앞 태그([전공수학]/[수교론]/[수학교육론]/[교육학])
+function chkSub(item) {
+  if (!item) return 'etc';
+  const s = item.sub;
+  if (s === 'math' || s === 'medt' || s === 'edu') return s;
+  const t = String(item.text || '').trim();
+  if (/^\[전공수학\]/.test(t)) return 'math';
+  if (/^\[(수교론|수학교육론)\]/.test(t)) return 'medt';
+  if (/^\[교육학\]/.test(t)) return 'edu';
+  return 'etc';
+}
+// 화면에는 과목 태그를 뺀 문구만 보여 준다(저장 문구는 그대로 → 동기화·기록 호환).
+function chkLabel(item) {
+  const t = String((item && item.text) || '');
+  return t.replace(/^\s*\[(전공수학|수교론|수학교육론|교육학)\]\s*/, '');
+}
+function addChk(k) {
+  const sub = (k === 'math' || k === 'medt' || k === 'edu') ? k : 'etc';
+  let label = '기타 할 일';
+  if (sub !== 'etc') label = SUBJECTS.filter(function (s) { return s.k === sub; })[0].short + ' 할 일';
+  const t = prompt(label + ' 항목:');
+  if (!t) return;
+  const day = st.days[st.curDate];
+  if (!day) return;
+  if (!Array.isArray(day.checklist)) day.checklist = [];
+  const item = { text: (CHK_TAG[sub] || '') + String(t).trim(), done: false };
+  if (sub !== 'etc') item.sub = sub;
+  day.checklist.push(item);
+  save(); touchDay(st.curDate); queueSync(); render();
+}
+
+/* ── 날짜 도우미 ─────────────────────────────────────────────── */
+function addDays(ds, n) {
+  const p = String(ds).split('-').map(Number);
+  const dt = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+  dt.setUTCDate(dt.getUTCDate() + n);
+  return dt.toISOString().slice(0, 10);
+}
+function dowOf(ds) {
+  const p = String(ds).split('-').map(Number);
+  return new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay();
+}
+function nextSaturday(ds) {
+  let t = addDays(ds, 1);
+  for (let i = 0; i < 7; i++) { if (dowOf(t) === 6) return t; t = addDays(t, 1); }
+  return t;
+}
+function weekStartOf(ds) { return addDays(ds, -((dowOf(ds) + 6) % 7)); }
+function mmddOf(ds) { return String(ds).slice(5).replace('-', '/'); }
+
+/* ── 미완료 항목 미루기 (내일 / 이번 토요일 모드 B) ───────────────── */
+function chkItem(i) {
+  const day = st.days[st.curDate];
+  if (!day || !Array.isArray(day.checklist)) return null;
+  return day.checklist[i] || null;
+}
+function askPostpone(i) {
+  const it = chkItem(i);
+  if (!it) return;
+  const destT = addDays(st.curDate, 1);
+  const destS = nextSaturday(st.curDate);
+  const eT = document.getElementById('ppTomorrow');
+  const eS = document.getElementById('ppSaturday');
+  if (eT) eT.textContent = '내일로 미루기 (' + mmddOf(destT) + ') — 모드 그대로';
+  if (eS) eS.textContent = '이번 토요일(모드 B)로 미루기 (' + mmddOf(destS) + ')';
+  const tx = document.getElementById('postponeText');
+  if (tx) tx.textContent = chkLabel(it);
+  st.ppIdx = i; save();
+  const sh = document.getElementById('postponeSheet');
+  if (sh) sh.classList.remove('hidden');
+}
+function closePostpone() {
+  const sh = document.getElementById('postponeSheet');
+  if (sh) sh.classList.add('hidden');
+  st.ppIdx = null; save();
+}
+function doPostpone(kind) {
+  const i = st.ppIdx;
+  const it = chkItem(i);
+  const day = st.days[st.curDate];
+  if (!it || !day) { closePostpone(); return; }
+  const target = (kind === 'saturday') ? nextSaturday(st.curDate) : addDays(st.curDate, 1);
+  day.checklist.splice(i, 1);   // 원래 날짜에서 빼고 대상 날짜로 이월
+  if (!st.days[target]) {
+    const sch = SCHEDULE[target];
+    const wd = dowOf(target);
+    st.days[target] = newDayObj(sch ? sch.mode : ((wd === 6 || wd === 0) ? 'B' : 'A'));
+    if (sch) st.days[target].topics = Object.assign({}, sch.topics);
+  }
+  if (!Array.isArray(st.days[target].checklist)) st.days[target].checklist = [];
+  const moved = { text: it.text, done: false, moved: true };
+  if (it.sub) moved.sub = it.sub;
+  st.days[target].checklist.push(moved);
+  touchDay(st.curDate); touchDay(target);
+  save(); queueSync(); closePostpone(); render();
+}
+
+/* ── 10분 타임테이블 ─────────────────────────────────────────── */
+function ttKey(h, i) { return String(h).padStart(2, '0') + '_' + i; }
+function renderTT(d) {
+  const blocks = (d && d.timeBlocks) || {};
+  const showDawn = !!st.dawnOpen;
+  let out = '<div class="tt-head"><div class="tt-hour">시</div>';
+  for (let i = 0; i < 6; i++) out += '<div class="tt-min">' + String(i * 10).padStart(2, '0') + '</div>';
+  out += '</div>';
+  for (let h = 0; h < 24; h++) {
+    if (h < 6 && !showDawn) continue;
+    out += '<div class="tt-row"><div class="tt-hour">' + String(h).padStart(2, '0') + ':00</div>';
+    for (let i = 0; i < 6; i++) {
+      const k = ttKey(h, i);
+      const v = blocks[k];
+      out += '<div class="tt-cell' + (v ? ' c-' + v : '') + '" data-k="' + k + '"></div>';
+    }
+    out += '</div>';
+  }
+  const box = document.getElementById('ttTable');
+  if (box) box.innerHTML = out;
+  const db = document.getElementById('dawnBtn');
+  if (db) db.textContent = showDawn ? '새벽(00~05시) 접기' : '새벽(00~05시) 펼치기';
+  document.querySelectorAll('.pal-btn').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-sub') === (st.ttBrush || 'math'));
+  });
+}
+function toggleDawn() { st.dawnOpen = !st.dawnOpen; save(); render(); }
+function setBrush(b) {
+  st.ttBrush = (b === 'medt' || b === 'edu' || b === 'erase') ? b : 'math';
+  save();
+  document.querySelectorAll('.pal-btn').forEach(function (x) {
+    x.classList.toggle('active', x.getAttribute('data-sub') === st.ttBrush);
+  });
+}
+function paintKey(key) {
+  if (!key) return;
+  const d = st.days[st.curDate];
+  if (!d) return;
+  if (!d.timeBlocks || typeof d.timeBlocks !== 'object') d.timeBlocks = {};
+  const brush = st.ttBrush || 'math';
+  if (brush === 'erase') delete d.timeBlocks[key]; else d.timeBlocks[key] = brush;
+  const cell = document.querySelector('.tt-cell[data-k="' + key + '"]');
+  if (cell) cell.className = 'tt-cell' + (brush === 'erase' ? '' : ' c-' + brush);
+  touchDay(st.curDate); save(); queueSync(1200);
+}
+// epoch(ms) → KST 기준 날짜·시·분 (한국은 서머타임이 없어 +9시간 고정으로 계산한다)
+function kstParts(ms) {
+  const d = new Date(ms + 9 * 3600 * 1000);
+  return { ds: d.toISOString().slice(0, 10), h: d.getUTCHours(), m: d.getUTCMinutes() };
+}
+// 타이머 시작~종료 시각(KST)의 10분 칸을 해당 과목 색으로 자동 색칠
+function paintRange(sub, startMs, endMs) {
+  const color = (sub === 'medt' || sub === 'edu') ? sub : 'math';
+  if (!(endMs > startMs)) return 0;
+  const SLOT = 10 * 60 * 1000;
+  let painted = 0;
+  for (let t = Math.floor(startMs / SLOT) * SLOT; t <= endMs - 1; t += SLOT) {
+    const kp = kstParts(t);
+    if (!st.days[kp.ds]) st.days[kp.ds] = newDayObj('A');
+    const day = st.days[kp.ds];
+    if (!day.timeBlocks || typeof day.timeBlocks !== 'object') day.timeBlocks = {};
+    day.timeBlocks[ttKey(kp.h, Math.floor(kp.m / 10))] = color;
+    painted += 1;
+  }
+  return painted;
+}
+// 칸 탭·드래그 색칠
+(function initTTPaint() {
+  const box = document.getElementById('ttTable');
+  if (!box || !box.addEventListener) return;
+  let painting = false, lastKey = null;
+  function keyAt(x, y) {
+    if (typeof document.elementFromPoint !== 'function') return null;
+    const el = document.elementFromPoint(x, y);
+    const cell = el && el.closest ? el.closest('.tt-cell') : null;
+    return cell ? cell.getAttribute('data-k') : null;
+  }
+  box.addEventListener('pointerdown', function (e) {
+    const k = keyAt(e.clientX, e.clientY);
+    if (!k) return;
+    painting = true; lastKey = k; paintKey(k);
+    if (e.preventDefault) e.preventDefault();
+  });
+  box.addEventListener('pointermove', function (e) {
+    if (!painting) return;
+    const k = keyAt(e.clientX, e.clientY);
+    if (k && k !== lastKey) { lastKey = k; paintKey(k); }
+  });
+  document.addEventListener('pointerup', function () { painting = false; lastKey = null; });
+  document.addEventListener('pointercancel', function () { painting = false; lastKey = null; });
+})();
+
+/* ── 오늘 회고 · 컨디션 스탬프 ─────────────────────────────────── */
+function renderMood(d) {
+  const cur = (d && d.mood) || '';
+  const box = document.getElementById('moodBtns');
+  if (box) box.innerHTML = MOOD_DEFS.map(function (m) {
+    return '<button class="mood-btn' + (cur === m[0] ? ' active' : '') + '" onclick="setMood(\'' + m[0] + '\')">' + m[1] + '</button>';
+  }).join('');
+  const now = document.getElementById('moodNow');
+  if (now) {
+    const f = MOOD_DEFS.filter(function (m) { return m[0] === cur; })[0];
+    now.textContent = f ? '오늘 컨디션 ' + f[1] : '컨디션 미선택';
+  }
+  const memo = document.getElementById('memoInput');
+  if (memo && document.activeElement !== memo) memo.value = (d && d.memo) || '';
+}
+function setMood(m) {
+  const d = st.days[st.curDate];
+  if (!d) return;
+  d.mood = (d.mood === m) ? '' : m;   // 같은 버튼을 다시 누르면 해제
+  save(); touchDay(st.curDate); queueSync(); render();
+}
+function setMemo(v) {
+  const d = st.days[st.curDate];
+  if (!d) return;
+  d.memo = String(v || '').slice(0, 80).trim();
+  save(); touchDay(st.curDate); queueSync(); render();
+}
+
+/* ── 주간 과목 균형 그래프 ─────────────────────────────────────── */
+function renderBalance() {
+  const box = document.getElementById('balGraph');
+  if (!box) return;
+  const ws = weekStartOf(st.curDate);
+  const days = [];
+  for (let i = 0; i < 7; i++) days.push(addDays(ws, i));
+  const cols = [
+    { k: 'math', n: '전공수학', f: '#E2B4BD', b: '#C9939E' },
+    { k: 'medt', n: '수학교육론', f: '#B8D0C0', b: '#95B5A0' },
+    { k: 'edu',  n: '교육학',   f: '#B4C8DC', b: '#8FAAC4' }
+  ];
+  let onDays = 0;
+  box.innerHTML = cols.map(function (c) {
+    let act = 0, tgt = 0, daysOn = 0;
+    days.forEach(function (dt) {
+      const day = st.days[dt];
+      if (!day) return;
+      daysOn += 1;
+      act += (day.seconds && day.seconds[c.k]) || 0;
+      tgt += tgMin(day.mode)[c.k] * 60;
+    });
+    if (daysOn > onDays) onDays = daysOn;
+    const am = Math.round(act / 60), tm = Math.round(tgt / 60);
+    const pct = tgt > 0 ? Math.round(act / tgt * 100) : 0;
+    const w = tgt > 0 ? Math.min(100, Math.max(act > 0 ? 2 : 0, Math.round(act / tgt * 100))) : 0;
+    return '<div class="bal-row">' +
+      '<div class="bal-top"><span>' + c.n + '</span><span class="bal-num">' + am + ' / ' + tm + '분 · ' + pct + '%</span></div>' +
+      '<div class="bal-track"><div class="bal-fill" style="width:' + w + '%;background:' + c.f + ';border:1px solid ' + c.b + ';"></div></div>' +
+      '</div>';
+  }).join('');
+  const meta = document.getElementById('balMeta');
+  if (meta) meta.textContent = mmddOf(ws) + ' ~ ' + mmddOf(days[6]) + ' · 기록 ' + onDays + '일';
+}
+
+/* ── 50분 집중 / 10분 휴식 타이머 ───────────────────────────────── */
+const FOCUS_MS = 50 * 60 * 1000;
+const BREAK_MS = 10 * 60 * 1000;
+function durationOf(mode) { return mode === 'break' ? BREAK_MS : mode === 'focus' ? FOCUS_MS : 0; }
+// 타이머로 공부한 시간을 오늘 과목 seconds 에 더하고, 그 구간을 10분 칸에 칠한다.
+function commitTimerStudy() {
+  const t = st.timer;
+  const d = st.curDate;
+  if (!st.days[d]) st.days[d] = newDayObj('A');
+  if (t.sec > 0) st.days[d].seconds[t.sub] = (st.days[d].seconds[t.sub] || 0) + t.sec;
+  if (t.blockStart) { paintRange(t.sub, t.blockStart, Date.now()); t.blockStart = null; }
+  touchDay(d);
+}
+function saveTimerRun() {
+  const t = st.timer;
+  if (t.running) tick();
+  if (t.mode === 'break') { t.sec = 0; } else { commitTimerStudy(); }
+  st.timer = { running: false, paused: false, sub: t.sub, mode: t.mode, sec: 0, left: durationOf(t.mode), lastTick: null, date: st.curDate, blockStart: null };
+  save(); queueSync(); syncT(); render();
+}
+function setTimerMode(m) {
+  const t = st.timer;
+  const want = (m === 'focus') ? 'focus' : 'stop';
+  if (t.mode === want) return;
+  if (t.running || t.paused || t.sec > 0) saveTimerRun();
+  st.timer.mode = want;
+  st.timer.left = want === 'focus' ? FOCUS_MS : 0;
+  save(); syncT(); render();
+}
+function finishCountdown() {
+  const t = st.timer;
+  const wasFocus = (t.mode === 'focus');
+  t.running = false; t.paused = false;
+  if (wasFocus) commitTimerStudy();
+  t.sec = 0; t.left = durationOf(t.mode); t.lastTick = null; t.blockStart = null;
+  save(); queueSync(); syncT(); render();
+  notifyCountdown(wasFocus ? 'focus' : 'break');
+}
+function startBreak() {
+  hideBanner();
+  const t = st.timer;
+  t.mode = 'break'; t.left = BREAK_MS; t.running = true; t.paused = false;
+  t.lastTick = Date.now(); t.blockStart = null; t.sec = 0;
+  save(); syncT();
+}
+function startFocus() {
+  hideBanner();
+  const t = st.timer;
+  t.mode = 'focus'; t.left = FOCUS_MS; t.running = true; t.paused = false;
+  t.lastTick = Date.now(); t.blockStart = Date.now(); t.sec = 0;
+  save(); syncT();
+}
+function hideBanner() {
+  const b = document.getElementById('focusBanner');
+  if (b) b.classList.add('hidden');
+}
+function notifyCountdown(kind) {
+  try { if (navigator.vibrate) navigator.vibrate([220, 120, 220, 120, 320]); } catch (e) {}
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) {
+      const ac = new AC(); const o = ac.createOscillator(); const g = ac.createGain();
+      o.connect(g); g.connect(ac.destination); o.frequency.value = 880; g.gain.value = 0.07;
+      o.start(); setTimeout(function () { try { o.stop(); ac.close(); } catch (e) {} }, 1000);
+    }
+  } catch (e) {}
+  const b = document.getElementById('focusBanner');
+  if (!b) return;
+  if (kind === 'focus') {
+    b.innerHTML = '<b>⏰ 50분 집중 완료!</b> 10분 휴식할까요?' +
+      '<div class="fb-btns"><button onclick="startBreak()">10분 휴식 시작</button><button class="ghost" onclick="hideBanner()">나중에</button></div>';
+  } else {
+    b.innerHTML = '<b>☕ 휴식 완료!</b> 다시 50분 집중할까요?' +
+      '<div class="fb-btns"><button onclick="startFocus()">50분 집중 시작</button><button class="ghost" onclick="hideBanner()">나중에</button></div>';
+  }
+  b.classList.remove('hidden');
+}
 function shiftM(d){ const [y,m]=st.calMonth.split('-').map(Number); const dt=new Date(y,m-1+d,1); st.calMonth=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`; render(); }
 function newDayTask(){ const e=prompt('교육학:'); if(e===null)return; const m=prompt('수교론:',''); const a=prompt('전공수학:',''); st.days[st.selDate]={mode:'A',seconds:{edu:0,medt:0,math:0},topics:{edu:e,medt:m,math:a},checklist:[]}; touchDay(st.selDate); save(); queueSync(); render(); }
 function rCard(id,g){
