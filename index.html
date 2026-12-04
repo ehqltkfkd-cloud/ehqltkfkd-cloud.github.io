@@ -157,25 +157,22 @@
     .add-chk { margin-top: 6px; width: 100%; border: 1px dashed var(--line); background: #fcfbf8; color: var(--muted); border-radius: 9px; padding: 8px; font-size: 13px; font-weight: 800; cursor: pointer; }
     .mv-btn { border: 1px solid var(--line); background: #fff; color: var(--pri); border-radius: 8px; min-width: 36px; padding: 5px 8px; font-size: 14px; font-weight: 900; cursor: pointer; flex-shrink: 0; }
 
-    /* 10분 단위 타임테이블 */
-    .tt-palette { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 10px; }
-    .pal-btn { border: 1.5px solid var(--line); background: #fff; color: var(--ink); border-radius: 10px; padding: 9px 2px; font-size: 12px; font-weight: 800; cursor: pointer; min-height: 42px; }
-    .pal-btn[data-sub="math"].active { background: var(--p-math); border-color: var(--p-math-line); }
-    .pal-btn[data-sub="medt"].active { background: var(--p-medt); border-color: var(--p-medt-line); }
-    .pal-btn[data-sub="edu"].active { background: var(--p-edu); border-color: var(--p-edu-line); }
-    .pal-btn[data-sub="erase"].active { background: #e5e7eb; border-color: #9ca3af; }
-    .tt-table { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; user-select: none; -webkit-user-select: none; }
+    /* 10분 단위 타임테이블 (2026-12-04d: 보기 전용 — 직접 색칠 없음) */
+    .tt-table { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
     .tt-head, .tt-row { display: grid; grid-template-columns: 46px repeat(6, 1fr); align-items: stretch; }
     .tt-head { background: var(--sub); border-bottom: 1px solid var(--line); }
     .tt-min { font-size: 10.5px; color: var(--muted); font-weight: 700; text-align: center; padding: 4px 0; }
     .tt-hour { font-size: 11px; color: var(--muted); font-weight: 800; display: flex; align-items: center; justify-content: center; border-right: 1px solid #efede6; background: #fcfbf8; }
     .tt-row { border-bottom: 1px solid #f2f0e9; }
     .tt-row:last-child { border-bottom: none; }
-    .tt-cell { height: 22px; border-left: 1px solid #f2f0e9; cursor: pointer; touch-action: manipulation; }
+    .tt-cell { height: 22px; border-left: 1px solid #f2f0e9; }
     .tt-cell.c-math { background: var(--p-math); }
     .tt-cell.c-medt { background: var(--p-medt); }
     .tt-cell.c-edu { background: var(--p-edu); }
-    .tt-cell:active { filter: brightness(0.94); }
+    .tt-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 12px; color: var(--muted); font-weight: 700; }
+    .tt-legend .lg { display: inline-flex; align-items: center; gap: 5px; }
+    .tt-legend .lg .sub-dot { width: 9px; height: 9px; }
+    .tt-note { font-size: 11.5px; color: var(--muted); margin-top: 7px; line-height: 1.5; }
 
     /* 컨디션 스탬프 · 한 줄 회고 */
     .mood-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -270,14 +267,14 @@
           <h2>10분 타임테이블</h2>
           <button id="dawnBtn" class="m-btn" style="width:auto;padding:7px 10px;font-size:12px;" onclick="toggleDawn()">새벽(00~05시) 펼치기</button>
         </div>
-        <div class="tt-palette">
-          <button class="pal-btn" data-sub="math" onclick="setBrush('math')">전공수학</button>
-          <button class="pal-btn" data-sub="medt" onclick="setBrush('medt')">수교론</button>
-          <button class="pal-btn" data-sub="edu" onclick="setBrush('edu')">교육학</button>
-          <button class="pal-btn" data-sub="erase" onclick="setBrush('erase')">지우개</button>
-        </div>
         <div id="ttTable" class="tt-table"></div>
-        <div style="font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5;">팔레트를 고르고 칸을 탭하면 칠해집니다(드래그 가능). 타이머를 일시정지·저장하면 그 구간 10분 칸이 자동으로 칠해집니다.</div>
+        <div class="tt-legend" style="margin-top:9px;">
+          <span class="lg s-math"><i class="sub-dot"></i>전공수학</span>
+          <span class="lg s-medt"><i class="sub-dot"></i>수교론</span>
+          <span class="lg s-edu"><i class="sub-dot"></i>교육학</span>
+          <span style="color:var(--muted);font-weight:600;">보기 전용</span>
+        </div>
+        <div class="tt-note">타이머를 일시정지·저장하거나 50분 집중이 끝나면, 실제 공부한 시각의 10분 칸이 자동으로 칠해집니다.</div>
       </div>
 
       <!-- 오늘 한 줄 회고 & 컨디션 스탬프 -->
@@ -457,7 +454,10 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 //   하단 별도 체크리스트 박스 제거, 모드 원터치 전환, 10분 타임테이블, 컨디션·회고, 50분 집중 타이머,
 //   주간 과목 균형 그래프, 톤 다운 파스텔 3색). 일정 항목(진도·체크리스트 문구)·기본 카드는 2026-12-04b와 같다.
 //   새 필드(days[date].timeBlocks / mood / memo)와 기존 기록은 마이그레이션에서 건드리지 않고 그대로 보존한다.
-const SCHEDULE_VERSION = '2026-12-04c';
+// 2026-12-04d(2026-12-04 20:58 제미나이 요청): 10분 타임테이블을 보기 전용으로 전환(팔레트·지우개·칸 탭/드래그
+//   색칠 제거, 터치 가로채기 스타일 제거). 타이머 일시정지·저장·50분 집중 종료 시 자동 색칠과 새벽 펼치기는 유지.
+//   일정 항목(진도·체크리스트 문구)·기본 카드·저장 기록(timeBlocks·mood·memo·mode·초·카드 이력)은 2026-12-04c와 같다.
+const SCHEDULE_VERSION = '2026-12-04d';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -1226,7 +1226,7 @@ function render() {
   renderBalance();
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 오늘 화면 과목 카드 안 체크리스트 통합 · 모드 원터치 전환 · 10분 타임테이블 · 컨디션·회고 · 50분 집중 타이머 · 주간 과목 균형 그래프 · 톤 다운 파스텔 3색(기존 기록·드라이브 동기화 유지)';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 오늘 화면 과목 카드 안 체크리스트 통합 · 모드 원터치 전환 · 10분 타임테이블(보기 전용·타이머 자동 기록) · 컨디션·회고 · 50분 집중 타이머 · 주간 과목 균형 그래프 · 톤 다운 파스텔 3색(기존 기록·드라이브 동기화 유지)';
   renderSyncStatus();
 }
 
@@ -1236,7 +1236,7 @@ function toggleChk(i){ const c=st.days[st.curDate].checklist[i]; if(!c)return; c
 /* ══ 2026-12-04c 편의 기능 ══════════════════════════════════════════════
    1) 과목 카드 안 체크리스트(과목 태그/sub 로 분류)와 미루기 버튼
    2) 모드 원터치 전환용 정의
-   3) 10분 타임테이블(색칠·지우개·타이머 자동 색칠)
+   3) 10분 타임테이블(타이머 자동 색칠 · 보기 전용)
    4) 컨디션 스탬프·한 줄 회고
    5) 주간 과목 균형 그래프 / 50분 집중·10분 휴식 타이머                     */
 const SUBJECTS = [
@@ -1365,7 +1365,7 @@ function renderTT(d) {
     for (let i = 0; i < 6; i++) {
       const k = ttKey(h, i);
       const v = blocks[k];
-      out += '<div class="tt-cell' + (v ? ' c-' + v : '') + '" data-k="' + k + '"></div>';
+      out += '<div class="tt-cell' + (v ? ' c-' + v : '') + '"></div>';
     }
     out += '</div>';
   }
@@ -1373,29 +1373,8 @@ function renderTT(d) {
   if (box) box.innerHTML = out;
   const db = document.getElementById('dawnBtn');
   if (db) db.textContent = showDawn ? '새벽(00~05시) 접기' : '새벽(00~05시) 펼치기';
-  document.querySelectorAll('.pal-btn').forEach(function (b) {
-    b.classList.toggle('active', b.getAttribute('data-sub') === (st.ttBrush || 'math'));
-  });
 }
 function toggleDawn() { st.dawnOpen = !st.dawnOpen; save(); render(); }
-function setBrush(b) {
-  st.ttBrush = (b === 'medt' || b === 'edu' || b === 'erase') ? b : 'math';
-  save();
-  document.querySelectorAll('.pal-btn').forEach(function (x) {
-    x.classList.toggle('active', x.getAttribute('data-sub') === st.ttBrush);
-  });
-}
-function paintKey(key) {
-  if (!key) return;
-  const d = st.days[st.curDate];
-  if (!d) return;
-  if (!d.timeBlocks || typeof d.timeBlocks !== 'object') d.timeBlocks = {};
-  const brush = st.ttBrush || 'math';
-  if (brush === 'erase') delete d.timeBlocks[key]; else d.timeBlocks[key] = brush;
-  const cell = document.querySelector('.tt-cell[data-k="' + key + '"]');
-  if (cell) cell.className = 'tt-cell' + (brush === 'erase' ? '' : ' c-' + brush);
-  touchDay(st.curDate); save(); queueSync(1200);
-}
 // epoch(ms) → KST 기준 날짜·시·분 (한국은 서머타임이 없어 +9시간 고정으로 계산한다)
 function kstParts(ms) {
   const d = new Date(ms + 9 * 3600 * 1000);
@@ -1417,31 +1396,6 @@ function paintRange(sub, startMs, endMs) {
   }
   return painted;
 }
-// 칸 탭·드래그 색칠
-(function initTTPaint() {
-  const box = document.getElementById('ttTable');
-  if (!box || !box.addEventListener) return;
-  let painting = false, lastKey = null;
-  function keyAt(x, y) {
-    if (typeof document.elementFromPoint !== 'function') return null;
-    const el = document.elementFromPoint(x, y);
-    const cell = el && el.closest ? el.closest('.tt-cell') : null;
-    return cell ? cell.getAttribute('data-k') : null;
-  }
-  box.addEventListener('pointerdown', function (e) {
-    const k = keyAt(e.clientX, e.clientY);
-    if (!k) return;
-    painting = true; lastKey = k; paintKey(k);
-    if (e.preventDefault) e.preventDefault();
-  });
-  box.addEventListener('pointermove', function (e) {
-    if (!painting) return;
-    const k = keyAt(e.clientX, e.clientY);
-    if (k && k !== lastKey) { lastKey = k; paintKey(k); }
-  });
-  document.addEventListener('pointerup', function () { painting = false; lastKey = null; });
-  document.addEventListener('pointercancel', function () { painting = false; lastKey = null; });
-})();
 
 /* ── 오늘 회고 · 컨디션 스탬프 ─────────────────────────────────── */
 function renderMood(d) {
