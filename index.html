@@ -566,6 +566,9 @@ const SYNC_URL = 'https://script.google.com/macros/s/AKfycbxJk721Fy2UD13HPnWQCSv
 const SYNC_TOKEN = '679eb543b6a807e1dd748e22cfee2dd0acee0e05cb844ff2';
 const SYNC_META_KEY = 'math2028_sync_v1';
 const SYNC_DRIVE_LINK = 'https://drive.google.com/file/d/1C7t1OEIhYmy2T9T3yBw8HubKYYxhIF2n/view';
+// 검증/테스트용 스위치: 주소에 ?nosync=1 을 붙이면 드라이브 동기화를 끈다.
+// (원격 브라우저로 화면만 확인할 때 테스트 기록이 드라이브 planner_sync_state.json 으로 가지 않게 하기 위한 것. 폰은 이 주소를 쓰지 않는다.)
+const NO_SYNC = /[?&]nosync=1(?:&|$)/.test(location.search);
 
 let syncMeta = null;
 try { syncMeta = JSON.parse(localStorage.getItem(SYNC_META_KEY) || 'null'); } catch (e) { syncMeta = null; }
@@ -633,6 +636,11 @@ function buildSyncPayload() {
 function renderSyncStatus() {
   const el = document.getElementById('syncTxt');
   const box = document.getElementById('syncSetStatus');
+  if (NO_SYNC) {
+    if (el) el.textContent = '🔕 테스트 모드 · 드라이브 저장 꺼짐';
+    if (box) box.innerHTML = '<b>테스트 모드(?nosync=1) — 드라이브 저장이 꺼져 있습니다.</b><br/>이 화면의 학습기록은 드라이브로 전송되지 않습니다.';
+    return;
+  }
   let top;
   if (syncBusy) top = '☁ 드라이브 저장 중…';
   else if (syncMeta.fail > 0) top = '☁ 연결 오류 · 눌러서 재시도';
@@ -674,6 +682,7 @@ function scheduleRetry() {
 }
 
 function doSync(manual) {
+  if (NO_SYNC) { syncBusy = false; return; }
   if (syncBusy) { if (manual) queueSync(3000); return; }
   syncBusy = true;
   syncMeta.lastTry = isoNow();
@@ -706,6 +715,7 @@ function doSync(manual) {
 }
 
 function queueSync(delay) {
+  if (NO_SYNC) return;
   syncMeta.pending += 1;
   saveSyncMeta();
   renderSyncStatus();
@@ -715,6 +725,7 @@ function queueSync(delay) {
 
 // 앱을 닫거나 화면이 꺼질 때 남은 변경을 보낸다(응답은 확인하지 않음).
 function flushSyncBeacon() {
+  if (NO_SYNC) return;
   if (!syncMeta.pending || syncBusy) return;
   try {
     const body = JSON.stringify({ token: SYNC_TOKEN, device: 'phone-planner-web', payload: buildSyncPayload() });
