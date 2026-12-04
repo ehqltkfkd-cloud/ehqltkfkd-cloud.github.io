@@ -1494,11 +1494,14 @@ function renderBalance() {
       tgt += tgMin(day.mode)[c.k] * 60;
     });
     if (daysOn > onDays) onDays = daysOn;
-    const am = Math.round(act / 60), tm = Math.round(tgt / 60);
+    const amRaw = act / 60;
+    const am = amRaw < 10 ? (Math.round(amRaw * 10) / 10) : Math.round(amRaw);
+    const tm = Math.round(tgt / 60);
     const pct = tgt > 0 ? Math.round(act / tgt * 100) : 0;
+    const pctTxt = (pct === 0 && act > 0) ? '<1%' : pct + '%';
     const w = tgt > 0 ? Math.min(100, Math.max(act > 0 ? 2 : 0, Math.round(act / tgt * 100))) : 0;
     return '<div class="bal-row">' +
-      '<div class="bal-top"><span>' + c.n + '</span><span class="bal-num">' + am + ' / ' + tm + '분 · ' + pct + '%</span></div>' +
+      '<div class="bal-top"><span>' + c.n + '</span><span class="bal-num">' + am + ' / ' + tm + '분 · ' + pctTxt + '</span></div>' +
       '<div class="bal-track"><div class="bal-fill" style="width:' + w + '%;background:' + c.f + ';border:1px solid ' + c.b + ';"></div></div>' +
       '</div>';
   }).join('');
