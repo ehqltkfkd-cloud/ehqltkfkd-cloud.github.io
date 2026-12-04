@@ -1087,7 +1087,7 @@ function render() {
     const tot = mt.edu + mt.medt + mt.math;
     return '<button class="mode-btn' + (d.mode === md[0] ? ' active' : '') + '" onclick="setMode(\'' + md[0] + '\')">' +
       '<span>' + md[1] + '</span>' +
-      (md[0] === 'REST' ? '' : '<span class="mode-min">' + md[2] + ' · ' + tot + '분</span>') +
+      (md[0] === 'REST' ? '' : '<span class="mode-min">계획 ' + tot + '분</span>') +
       '</button>';
   }).join('');
 
