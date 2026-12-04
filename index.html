@@ -58,8 +58,7 @@
     .sub-stack { display: flex; flex-direction: column; gap: 12px; }
     .sub-item { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fcfbf8; }
     .sub-top { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 15px; }
-    .sub-topic { font-size: 14px; color: var(--ink); margin: 8px 0 12px 0; }
-    .btn-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .sub-topic { font-size: 14px; color: var(--ink); margin: 8px 0 2px 0; }
     .m-btn {
       border: 1px solid var(--line); background: #fff; color: var(--ink);
       border-radius: 9px; padding: 9px 6px; font-size: 13px; font-weight: 700;
@@ -67,15 +66,16 @@
       display: flex; align-items: center; justify-content: center;
     }
     .m-btn.pri { background: var(--pri); color: #fff; border-color: var(--pri); }
-    .mail-btn {
-      display: flex; align-items: center; justify-content: center;
-      width: 100%; margin-top: 8px; min-height: 44px;
-      background: var(--acc); color: var(--ink); border: 1px solid #d9a400;
-      border-radius: 9px; padding: 10px 8px; font-size: 14px; font-weight: 900;
-      text-decoration: none;
-    }
 
-    .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+    /* 유형 필터(전체 / 신규 / 복습) — 과목 탭 아래 */
+    .type-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .t-tab {
+      border: 1.5px dashed var(--line); background: #fcfbf8; color: var(--muted);
+      border-radius: 10px; padding: 8px 4px; font-size: 13px; font-weight: 800;
+      cursor: pointer; min-height: 42px; text-align: center;
+    }
+    .t-tab.active { background: #eaf3f6; color: var(--pri); border: 1.5px solid var(--pri); }
     .s-tab {
       border: 1.5px solid var(--line); background: #fff; color: var(--ink);
       border-radius: 10px; padding: 10px 6px; font-size: 14px; font-weight: 800;
@@ -220,6 +220,11 @@
           <button id="tab-edu" class="s-tab" onclick="setCardSub('edu')">📘 교육학</button>
           <button id="tab-medt" class="s-tab" onclick="setCardSub('medt')">📗 수교론</button>
         </div>
+        <div class="type-tabs">
+          <button id="type-all" class="t-tab active" onclick="setCardType('ALL')">전체</button>
+          <button id="type-new" class="t-tab" onclick="setCardType('NEW')">신규</button>
+          <button id="type-review" class="t-tab" onclick="setCardType('REVIEW')">복습</button>
+        </div>
         <div id="cardPanel" class="card-panel"></div>
       </div>
       <div class="box">
@@ -275,24 +280,14 @@
   </nav>
 
 <script>
-const DRIVE_MAP = {
-  edu:  { sheet: 'https://drive.google.com/drive/folders/1sulDGdlCBof7RKgKyUFYwbvIEzxP3uBR', submit: 'https://drive.google.com/drive/folders/1XOQ_7CIrDtSkzNal4z5AJilbEuAEt0cM', grade: 'https://drive.google.com/drive/folders/1kGEaozP-BVmF1ygK6dVTjP8-6mxuQam8' },
-  medt: { sheet: 'https://drive.google.com/drive/folders/1WW8SicgWMOm0tK1dDhW8Zd0GDVhyjU0q', submit: 'https://drive.google.com/drive/folders/1-UofmhoUfUyyGzGK9382hcT1gtiQMtdm', grade: 'https://drive.google.com/drive/folders/1dKKZE-HHj-TrDUZbz0_Ectu-zO2l7heh' },
-  math: { sheet: 'https://drive.google.com/drive/folders/1E6mtD5GyOViy2-Wp5txBfNwbuGetToH-', submit: 'https://drive.google.com/drive/folders/1yZOEmdvFUobzYTn5h2E32gWDtLqdg8r5', grade: 'https://drive.google.com/drive/folders/19Y5whUz9icYAtbRD8DQ9Q5p73V3nLTTK' }
-};
-
-// [제출] 버튼: 본인 Gmail로 자동 채점 신호 메일 창을 연다(제미나이 2026-12-02 07:03 요청).
-const MAIL_TO = {
-  edu:  'mailto:ehqltkfkd@gmail.com?subject=%5B%EC%9E%84%EC%9A%A9%EB%8B%B5%EC%95%88%EC%A0%9C%EC%B6%9C%5D%20%EA%B5%90%EC%9C%A1%ED%95%99',
-  medt: 'mailto:ehqltkfkd@gmail.com?subject=%5B%EC%9E%84%EC%9A%A9%EB%8B%B5%EC%95%88%EC%A0%9C%EC%B6%9C%5D%20%EC%88%98%ED%95%99%EA%B5%90%EC%9C%A1%EB%A1%A0',
-  math: 'mailto:ehqltkfkd@gmail.com?subject=%5B%EC%9E%84%EC%9A%A9%EB%8B%B5%EC%95%88%EC%A0%9C%EC%B6%9C%5D%20%EC%A0%84%EA%B3%B5%EC%88%98%ED%95%99'
-};
+// 2026-12-04b: 오늘 화면의 드라이브 자료 링크(학습지·답안함·채점)·시간수정·제출(mailto) 버튼을 모두 제거했습니다.
+// (제미나이 2026-12-04 14:34 요청 — 과목 카드는 과목명·목표 대비 실제 학습시간·오늘 학습 범위만 표시)
 
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 
 let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
   examDate: '2027-11-27', curDate: TODAY, calMonth: TODAY.slice(0,7), selDate: TODAY,
-  cardSub: 'ALL', cIdx: 0, cShow: false, requeue: { date: TODAY, ids: [] }, archOpen: [],
+  cardSub: 'ALL', cardType: 'ALL', cIdx: 0, cShow: false, requeue: { date: TODAY, ids: [] }, archOpen: [],
   timer: { running: false, paused: false, sub: 'math', sec: 0, lastTick: null, date: TODAY },
   days: {
     '2026-11-29': { mode: 'B', seconds: { edu: 10800, medt: 10800, math: 14400 }, topics: { edu: '기초 진단', medt: '기초 진단', math: '정수론 기초 진단' }, checklist: [{ text: 'DAY 00 진단 완료', done: true }] },
@@ -329,7 +324,10 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 //   수리철학·라카토스는 12/4로, 반영적 추상화·스켐프·추론/발견/정당화는 12/5로 이동. 전공 12/3에 역대입 워밍업 추가.
 // 2026-12-04a(2026-12-04 07:37 제미나이 요청): 11/30~12/4 진도 기본 암기카드 21장 추가(총 28장).
 //   일정 항목은 2026-12-03a와 같고, 기본 카드 표만 늘어난다(기존 7장의 복습 이력은 그대로 보존).
-const SCHEDULE_VERSION = '2026-12-04a';
+// 2026-12-04b(2026-12-04 14:34 제미나이 요청): 오늘 화면 불필요 버튼(학습지·답안함·채점·시간수정·제출 mailto) 삭제,
+//   12/4~12/6 체크리스트를 과목별 세부 활동 단위로 세분화(9·8·6개), 암기카드 탭에 신규/복습 유형 필터 추가.
+//   진도(topic)·모드·순서는 2026-12-04a와 같고 체크리스트 문구만 세분화된다. 이미 완료한 항목은 문구가 같으면 완료 유지.
+const SCHEDULE_VERSION = '2026-12-04b';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -377,9 +375,15 @@ const SCHEDULE = {
       math: '정수론 이월분 계속 · DAY 02 연습문제'
     },
     checklist: [
-      '[전공수학] 정수론 이월분 · DAY 02 연습문제',
-      '[수교론] 수리철학 변천(논리·형식·직관·준경험주의) · 라카토스 반례 처리',
-      '[교육학] 교육의 목적·기능·개념, 교직관·교사 전문성'
+      '[전공수학] DAY 02 합동식 개념·정리 복습',
+      '[전공수학] DAY 02 합동식 연습문제 풀이',
+      '[전공수학] DAY 01 역대입 보완 2문항 풀이',
+      '[수교론] 수리철학·라카토스 주간 교재 7~9쪽 정독',
+      '[수교론] 12/4 수교론 인출시험지(MEDT-01~05) 작성',
+      '[수교론] 수교론 암기카드(신규·복습) 인출',
+      '[교육학] 교육의 개념·목적·교직관 교재 12~14쪽 정독',
+      '[교육학] 12/4 교육학 인출시험지(EDUT-01~06) 작성',
+      '[교육학] 교육학 암기카드(신규·복습) 인출'
     ]
   },
   '2026-12-05': {
@@ -391,10 +395,14 @@ const SCHEDULE = {
       math: '정수론 미완 연습문제 · 주간 밀린 진도 일괄'
     },
     checklist: [
-      '[교육학] 통합 교육과정·재구성·교과서 유형',
-      '[수교론] 반영적 추상화·스켐프 + 추론·발견·정당화(라카토스·폴리아·파푸스·반힐레) 일괄',
-      '[전공수학] 정수론 미완 연습문제 일괄',
-      '[공통] 이번 주 미완료 체크리스트 소화'
+      '[전공수학] 정수론 미완료 연습문제 1차 풀이',
+      '[전공수학] 정수론 오답·취약 유형 재풀이',
+      '[수교론] 반영적 추상화·스켐프 교재 정독 및 정리',
+      '[수교론] 수학적 추론·발견·정당화(라카토스·폴리아·반힐레) 정리',
+      '[수교론] 수교론 서술형 훈련 및 암기카드 인출',
+      '[교육학] 통합 교육과정·재구성·교과서 유형 정리',
+      '[교육학] 주간 미완료 보충 및 논술 개요 연습',
+      '[교육학] 교육학 암기카드 인출'
     ]
   },
   '2026-12-06': {
@@ -406,10 +414,12 @@ const SCHEDULE = {
       math: '정수론 주간 누적 평가 · 오답 정리'
     },
     checklist: [
-      '[공통] 주간 누적 평가(전 범위)',
-      '[교육학] 타일러·타바 비교 카드 정리',
-      '[수교론] 오답 재시험 · 카드 정리',
-      '[전공수학] 정수론 오답 정리'
+      '[전공수학] 1주차 정수론 전 범위 핵심 공식·오답 총복습',
+      '[전공수학] 1주차 정수론 누적 점검 문제 풀이',
+      '[수교론] 1주차 수교론 전 범위 누적 인출 및 서술형',
+      '[수교론] 수교론 누적 암기카드 총복습',
+      '[교육학] 1주차 교육학 전 범위 누적 인출 및 논술 개요',
+      '[교육학] 교육학 누적 암기카드 총복습'
     ]
   }
 };
@@ -495,10 +505,18 @@ function applySchedule() {
     const oldList = Array.isArray(day.checklist) ? day.checklist : [];
     const doneByText = {};
     const extra = [];
+    const freshTexts = {};
+    fresh.forEach(function(it) { freshTexts[it.text] = true; });
     oldList.forEach(function(it) {
       if (!it || !it.text) return;
-      if (it.sched) { doneByText[it.text] = !!it.done; }
-      else if (it.done) { extra.push({ text: it.text, done: true, keep: true }); }
+      if (it.sched) {
+        doneByText[it.text] = !!it.done;
+        // 체크리스트를 세분화해 문구가 사라진 항목이라도 이미 완료한 기록은 지우지 않고 목록 끝에 남긴다.
+        if (it.done && !freshTexts[it.text]) extra.push({ text: it.text, done: true, keep: true });
+      } else {
+        // 사용자가 직접 추가한 항목은 완료 여부와 상관없이 그대로 보존한다.
+        if (!freshTexts[it.text]) extra.push({ text: it.text, done: !!it.done, keep: true });
+      }
     });
     fresh.forEach(function(it) { if (doneByText[it.text]) it.done = true; });
     day.checklist = fresh.concat(extra);
@@ -515,6 +533,7 @@ function bootToday() {
   if (!st.selDate || st.selDate < TODAY) st.selDate = TODAY;
   if (!st.calMonth) st.calMonth = TODAY.slice(0,7);
   if (!st.timer) st.timer = { running: false, paused: false, sub: 'math', sec: 0, lastTick: null, date: TODAY };
+  if (st.cardType !== 'NEW' && st.cardType !== 'REVIEW') st.cardType = 'ALL'; // 카드 유형 필터(전체/신규/복습)
   if (st.timer.date && st.timer.date < TODAY && !st.timer.running && !st.timer.paused) st.timer.date = TODAY;
   if (!st.days[st.curDate]) st.days[st.curDate] = { mode: 'A', seconds: { edu: 0, medt: 0, math: 0 }, topics: {}, checklist: [] };
 }
@@ -780,6 +799,14 @@ function setCardSub(sub) {
   save();
   render();
 }
+// 카드 유형 필터(전체 / 신규 / 복습) — 과목 필터와 별도로 적용된다.
+function setCardType(t) {
+  st.cardType = (t === 'NEW' || t === 'REVIEW') ? t : 'ALL';
+  st.cIdx = 0;
+  st.cShow = false;
+  save();
+  render();
+}
 
 /* ── 「어려움」 재출제 큐 (2026-12-04 제미나이 요청) ─────────────────────────
    「어려움」을 누르면 다음 복습일을 내일(+1일)로 예약하면서, 오늘 학습 세션의
@@ -872,20 +899,12 @@ function render() {
   const tg = tgMin(d.mode);
 
   document.getElementById('subList').innerHTML = [
-    { k:'math', n:'전공수학 (40%)', s:'전공수학' }, { k:'medt', n:'수학교육론 (30%)', s:'수학교육론' }, { k:'edu', n:'교육학 (30%)', s:'교육학' }
+    { k:'math', n:'전공수학 (40%)' }, { k:'medt', n:'수학교육론 (30%)' }, { k:'edu', n:'교육학 (30%)' }
   ].map(s => {
     const mins = ((d.seconds[s.k]||0)/60).toFixed(1);
-    const link = (d.sheets && d.sheets[s.k]) || DRIVE_MAP[s.k].sheet;
     return `<div class="sub-item">
-      <div class="sub-top"><span>${s.n}</span><span>${mins}/${tg[s.k]}분</span></div>
+      <div class="sub-top"><span>${s.n}</span><span>${mins} / ${tg[s.k]}분</span></div>
       <div class="sub-topic">${d.topics[s.k]||'-'}</div>
-      <div class="btn-row">
-        <a class="m-btn pri" href="${link}" target="_blank">학습지</a>
-        <a class="m-btn" href="${DRIVE_MAP[s.k].submit}" target="_blank">답안함</a>
-        <a class="m-btn" href="${DRIVE_MAP[s.k].grade}" target="_blank">채점</a>
-        <button class="m-btn" onclick="modMin('${s.k}')">시간수정</button>
-      </div>
-      <a class="mail-btn" href="${MAIL_TO[s.k]}">📤 ${s.s} 제출 (자동 채점)</a>
     </div>`;
   }).join('');
 
@@ -917,7 +936,7 @@ function render() {
     if (el) el.classList.toggle('active', st.cardSub === k);
   });
 
-  let q = st.cards.filter(c =>
+  let due = st.cards.filter(c =>
     c && c.scheduledDate <= st.curDate &&
     c.nextReview <= st.curDate &&
     (st.cardSub === 'ALL' || c.sub === st.cardSub)
@@ -928,14 +947,29 @@ function render() {
     if (at !== bt) return at - bt;
     return a.scheduledDate < b.scheduledDate ? 1 : a.scheduledDate > b.scheduledDate ? -1 : 0;
   });
-  const requeued = requeueQueue(q);
-  q = q.concat(requeued); // 「어려움」으로 오늘 다시 내는 카드는 큐 맨 뒤로
+  const requeued = requeueQueue(due); // 「어려움」으로 오늘 다시 내는 카드(이미 1회 이상 평가 = 복습 카드)
+  // 유형 구분(2026-12-04b 제미나이 요청): 신규 = 아직 1회도 평가하지 않은 카드, 복습 = 1회 이상 평가했고 오늘 복습 예정이거나 재확인 대상인 카드
+  const newQ = due.filter(c => !(c.totalReviews || 0));
+  const revQ = due.filter(c => (c.totalReviews || 0) > 0).concat(requeued);
+  const TYPE_LABEL = { ALL: '전체', NEW: '신규', REVIEW: '복습' };
+  const typeCount = { ALL: newQ.length + revQ.length, NEW: newQ.length, REVIEW: revQ.length };
+  [['ALL','all'],['NEW','new'],['REVIEW','review']].forEach(function (p) {
+    const el = document.getElementById('type-' + p[1]);
+    if (el) {
+      el.textContent = TYPE_LABEL[p[0]] + ' ' + typeCount[p[0]] + '장';
+      el.classList.toggle('active', st.cardType === p[0]);
+    }
+  });
+  const q = st.cardType === 'NEW' ? newQ : st.cardType === 'REVIEW' ? revQ : due.concat(requeued);
   const subLabel = st.cardSub === 'edu' ? '교육학' : st.cardSub === 'medt' ? '수학교육론' : '전체';
-  document.getElementById('cardMeta').textContent = `[${subLabel}] 대기 ${q.length}장` + (requeued.length ? ` (오늘 재확인 ${requeued.length}장 포함)` : '');
+  document.getElementById('cardMeta').textContent = `[${subLabel} · ${TYPE_LABEL[st.cardType]}] 대기 ${q.length}장` +
+    (requeued.length && st.cardType !== 'NEW' ? ` (오늘 재확인 ${requeued.length}장 포함)` : '');
   renderArchive(subLabel);
 
   if (!q.length) {
-    document.getElementById('cardPanel').innerHTML = `<div><b>[${subLabel}] 오늘 출제 가능한 카드가 없습니다.</b><div style="font-size:14px;color:var(--muted);margin-top:8px;">다른 과목 탭을 눌러보거나 내일 진도 카드는 예정일에 맞춰 열립니다.</div></div>`;
+    const emptyMsg = st.cardType === 'NEW' ? '아직 평가하지 않은 신규 카드가 없습니다.'
+      : st.cardType === 'REVIEW' ? '오늘 복습할 카드가 없습니다.' : '오늘 출제 가능한 카드가 없습니다.';
+    document.getElementById('cardPanel').innerHTML = `<div><b>[${subLabel} · ${TYPE_LABEL[st.cardType]}] ${emptyMsg}</b><div style="font-size:14px;color:var(--muted);margin-top:8px;">다른 과목·유형 탭을 눌러보거나 내일 진도 카드는 예정일에 맞춰 열립니다.</div></div>`;
   } else {
     const c = q[st.cIdx % q.length];
     const bClass = c.sub === 'edu' ? 'b-edu' : 'b-medt';
@@ -969,7 +1003,7 @@ function render() {
   document.getElementById('statTop').innerHTML = `누적 <b>${((te+tm+ta)/3600).toFixed(1)}시간</b> · 교 ${Math.round(te/60)}분 / 수 ${Math.round(tm/60)}분 / 전 ${Math.round(ta/60)}분`;
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 11/30~12/4 진도 기본 암기카드 21장 추가(총 28장, 교육학 14·수교론 14) · 「어려움」은 당일 뒤쪽 재출제 + 내일 복습 · 전체 누적 카드 보관함 추가';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 오늘 화면 과목 카드 버튼 정리(과목명·목표 대비 학습시간·학습 범위만) · 12/4~12/6 체크리스트 세분화 · 암기카드 신규/복습 유형 필터 추가(기존 기록·드라이브 동기화 유지)';
   renderSyncStatus();
 }
 
@@ -977,7 +1011,6 @@ function setMode(m){ if(!st.days[st.curDate]) st.days[st.curDate]={mode:m,second
 function toggleChk(i){ const c=st.days[st.curDate].checklist[i]; if(!c)return; c.done=!c.done; save(); touchDay(st.curDate); queueSync(); render(); }
 function addChk(){ const t=prompt('체크리스트 항목:'); if(!t)return; st.days[st.curDate].checklist.push({text:t,done:false}); save(); touchDay(st.curDate); queueSync(); render(); }
 function mvChk(i){ const it=st.days[st.curDate].checklist.splice(i,1)[0]; const nx=new Date(st.curDate); nx.setDate(nx.getDate()+1); const nk=nx.toISOString().slice(0,10); if(!st.days[nk])st.days[nk]={mode:'A',seconds:{edu:0,medt:0,math:0},topics:{},checklist:[]}; st.days[nk].checklist.push(it); save(); touchDay(st.curDate); touchDay(nk); queueSync(); render(); }
-function modMin(k){ const cur=((st.days[st.curDate].seconds[k]||0)/60).toFixed(1); const v=prompt('학습시간(분):',cur); if(v!==null&&!isNaN(parseFloat(v))){ st.days[st.curDate].seconds[k]=Math.round(parseFloat(v)*60); save(); touchDay(st.curDate); queueSync(); render(); } }
 function shiftM(d){ const [y,m]=st.calMonth.split('-').map(Number); const dt=new Date(y,m-1+d,1); st.calMonth=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}`; render(); }
 function newDayTask(){ const e=prompt('교육학:'); if(e===null)return; const m=prompt('수교론:',''); const a=prompt('전공수학:',''); st.days[st.selDate]={mode:'A',seconds:{edu:0,medt:0,math:0},topics:{edu:e,medt:m,math:a},checklist:[]}; touchDay(st.selDate); save(); queueSync(); render(); }
 function rCard(id,g){
