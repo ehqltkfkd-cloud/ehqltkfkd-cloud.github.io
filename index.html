@@ -856,15 +856,18 @@ function applySchedule() {
     const rollByText = {};   // 2026-12-06a: 자동 이월 표시(rolledOverTo)도 일정 버전 교체에서 보존한다.
     const extra = [];
     const freshTexts = {};
-    fresh.forEach(function(it) { freshTexts[it.text] = true; });
+    const freshKeyMap = {};
+    fresh.forEach(function(it) { freshTexts[it.text] = true; freshKeyMap[normSlug(it.text)] = it.text; });
     oldList.forEach(function(it) {
       if (!it || !it.text) return;
-      // 예전 백업(동기화 사본)을 복원하면 sched 표시가 없으므로, 새 일정 문구와 같으면 일정 항목으로 본다.
-      if (it.sched || freshTexts[it.text]) {
-        doneByText[it.text] = !!it.done;
-        if (it.rolledOverTo) rollByText[it.text] = it.rolledOverTo;
-        // 체크리스트를 세분화해 문구가 사라진 항목이라도 이미 완료한 기록은 지우지 않고 목록 끝에 남긴다.
-        if ((it.done || it.rolledOverTo) && !freshTexts[it.text]) {
+      // 문구가 그대로면 같은 항목, 괄호 안 ID만 바뀐 경우(예: 문제지 ID 추가)도 같은 일정 항목으로 본다.
+      const matchText = freshTexts[it.text] ? it.text : freshKeyMap[normSlug(it.text)];
+      if (it.sched || matchText) {
+        const keyText = matchText || it.text;
+        doneByText[keyText] = doneByText[keyText] || !!it.done;
+        if (it.rolledOverTo) rollByText[keyText] = it.rolledOverTo;
+        // 체크리스트에서 문구가 완전히 사라진 항목이라도 이미 완료한 기록은 지우지 않고 목록 끝에 남긴다.
+        if ((it.done || it.rolledOverTo) && !matchText) {
           const keep = Object.assign({}, it); keep.keep = true; extra.push(keep);
         }
       } else {
@@ -921,6 +924,8 @@ function bootToday() {
 */
 function kstToday() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }); }
 function normTxt(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
+// 괄호 안 문제지 ID·번호를 지우고 비교해 '같은 학습 항목인지'를 판단한다(12/8·12/9 문제지 ID 추가 대응).
+function normSlug(t) { return normTxt(t).replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(); }
 function chkOrigId(ds, it) { return ds + '|' + normTxt(it && it.text); }
 function isCarryable(it, ds) {
   if (!it || !it.text) return false;
