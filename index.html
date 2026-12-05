@@ -201,6 +201,42 @@
     .tmode { display: flex; gap: 4px; }
     .tm-btn { border: 1px solid #444; background: #26292e; color: #d6d8db; border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 800; cursor: pointer; min-height: 34px; }
     .tm-btn.active { background: var(--acc); color: var(--ink); border-color: var(--acc); }
+
+    /* ── 진도 탭: 주간/월간 보기 · 자동 이월 배지 (2026-12-06a 제미나이 요청) ────── */
+    .ptabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .wk-sum { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fcfbf8; margin-bottom: 8px; }
+    .wk-sum-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 13.5px; font-weight: 800; }
+    .wk-sum-num { font-size: 11.5px; color: var(--muted); font-weight: 700; text-align: right; }
+    .wk-day { border: 1px solid var(--line); border-radius: 12px; background: #fff; margin-bottom: 8px; overflow: hidden; }
+    .wk-day.today { border: 2px solid var(--pri); }
+    .wk-day-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; }
+    .wkh-date { font-weight: 900; font-size: 14px; display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .wkh-dow { font-size: 11.5px; color: var(--muted); font-weight: 800; }
+    .wkh-mode { font-size: 10.5px; font-weight: 900; padding: 2px 7px; border-radius: 999px; background: var(--sub); color: var(--muted); }
+    .wkh-mode.A { background: #eaf3f6; color: var(--pri); }
+    .wkh-mode.B { background: #fdf3d6; color: #8a6100; }
+    .wkh-pct { font-size: 12.5px; font-weight: 900; color: var(--muted); white-space: nowrap; }
+    .wk-parts { display: flex; gap: 5px; padding: 0 12px 10px 12px; flex-wrap: wrap; }
+    .wk-part { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; font-weight: 800; padding: 3px 7px; border-radius: 7px; background: #f4f2ec; color: var(--muted); }
+    .wk-part .sub-dot { width: 8px; height: 8px; }
+    .wk-items { border-top: 1px dashed var(--line); padding: 2px 12px 10px; background: #fcfbf8; }
+    .wk-item { display: flex; align-items: center; gap: 7px; padding: 7px 0; border-bottom: 1px solid #f1efe8; font-size: 13px; line-height: 1.4; }
+    .wk-item:last-child { border-bottom: none; }
+    .wk-item .sub-dot { width: 9px; height: 9px; }
+    .wk-tx { flex: 1; }
+    .wk-item.done .wk-tx { text-decoration: line-through; color: var(--muted); }
+    .wk-item.rolled .wk-tx { color: var(--muted); }
+    .bad-carry { display: inline-block; font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: #fff3d6; color: #7a5300; margin-left: 5px; white-space: nowrap; }
+    .bad-out { display: inline-block; font-size: 10px; font-weight: 900; padding: 1px 6px; border-radius: 999px; background: #eef1f4; color: #4b5563; margin-left: 5px; white-space: nowrap; }
+    .chk-row.rolled span { color: var(--muted); }
+    .pm-head { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 5px; }
+    .pm-hd { text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); }
+    .cal-day.today { border: 2px solid var(--pri); }
+    .pm-rate { font-size: 10px; font-weight: 900; color: var(--pri); }
+    .pm-bar { height: 3px; background: #f0eee6; border-radius: 999px; margin: 2px 3px 0; overflow: hidden; }
+    .pm-bar i { display: block; height: 100%; background: var(--pri); }
+    .pm-flag { font-size: 9px; font-weight: 900; color: #7a5300; }
+    .pm-detail { background: var(--sub); border-radius: 10px; padding: 10px 12px; font-size: 13px; line-height: 1.6; margin-top: 10px; }
   </style>
 </head>
 <body>
@@ -247,6 +283,7 @@
         </div>
         <div id="modeBtns" class="mode-strip"></div>
         <div id="orderNote" style="background:var(--sub);padding:10px 12px;border-radius:10px;font-size:13px;"></div>
+        <div id="rollNote" class="tt-note hidden" style="margin-top:8px;"></div>
       </div>
 
       <!-- 과목 카드 안에 해당 과목 체크리스트를 통합 (2026-12-04c) -->
@@ -307,6 +344,34 @@
     </section>
 
     <section id="v-curr" class="hidden">
+      <div class="box">
+        <!-- 2026-12-06a: 진도 탭을 [주간 / 월간] 두 가지 보기로 나눈다(월간은 기존 달력 스타일 유지). -->
+        <div class="ptabs">
+          <button id="pvw-week" class="s-tab active" onclick="setProgView('WEEK')">주간 보기 (1주)</button>
+          <button id="pvw-month" class="s-tab" onclick="setProgView('MONTH')">월간 보기 (1개월)</button>
+        </div>
+        <div id="progWeek" style="margin-top:12px;">
+          <div class="box-hd">
+            <button class="m-btn" style="width:auto;" onclick="shiftWeek(-1)">◀ 지난주</button>
+            <h2 id="wkTitle">-</h2>
+            <button class="m-btn" style="width:auto;" onclick="shiftWeek(1)">다음주 ▶</button>
+          </div>
+          <div id="wkSummary"></div>
+          <div id="wkDays"></div>
+          <div class="tt-note">주간 = 월~일 7일. 날짜를 누르면 그날 항목이 펼쳐지고, 체크하면 오늘 화면·월간 보기 진행률도 바로 바뀝니다. 「이월」은 이전 날짜에서 넘어온 항목, 「→ 이월」은 다음 날짜로 넘긴 항목입니다. · <b style="color:var(--pri);cursor:pointer;" onclick="goThisWeek()">이번 주로</b></div>
+        </div>
+        <div id="progMonth" class="hidden" style="margin-top:12px;">
+          <div class="box-hd">
+            <button class="m-btn" style="width:auto;" onclick="shiftPM(-1)">◀ 이전달</button>
+            <h2 id="pmTitle">-</h2>
+            <button class="m-btn" style="width:auto;" onclick="shiftPM(1)">다음달 ▶</button>
+          </div>
+          <div id="pmHead" class="pm-head"></div>
+          <div id="pmCells" class="cal-grid"></div>
+          <div id="pmBody"></div>
+          <div class="tt-note">칸 아래 숫자 = 그날 체크리스트 완료/전체. 날짜를 누르면 아래에 계획과 진도가 표시됩니다. · <b style="color:var(--pri);cursor:pointer;" onclick="goThisMonth()">이번 달로</b></div>
+        </div>
+      </div>
       <div class="box">
         <div class="box-hd"><h2>커리큘럼 & 취약단원</h2></div>
         <div style="background:#fbeae8;padding:12px;border-radius:10px;font-size:13px;margin-bottom:12px;">
@@ -407,6 +472,11 @@
 // (제미나이 2026-12-04 14:34 요청 — 과목 카드는 과목명·목표 대비 실제 학습시간·오늘 학습 범위만 표시)
 
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+// 2026-12-06a: 이 기기에 저장된 학습기록이 없는 '새 설치'인지 판단한다.
+// 새 설치는 오늘부터 이월을 시작하고(빈 기기에 과거 일정이 쏟아지지 않게),
+// 이미 앱을 쓰던 기기는 이 버전으로 올라올 때 지난 기록 전체를 이월 대상으로 인정한다.
+const FIRST_RUN = !localStorage.getItem('math2028_phone_v2');
+let adoptHistory = false;
 
 let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
   examDate: '2027-11-27', curDate: TODAY, calMonth: TODAY.slice(0,7), selDate: TODAY,
@@ -463,7 +533,13 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 // 2026-12-05b(2026-12-05 19:58 제미나이 요청): 기본 암기카드 40장 전체를 핵심 키워드 단답형으로 개편.
 //   ID·예정일·배열 순서, 누적 평가 이력, 타이머·체크리스트·타임테이블·회고·동기화 로직은 그대로 두고
 //   카드의 단원·레벨·Q/A(CARD_META_KEYS)만 교체한다. 일정(SCHEDULE) 본문은 2026-12-05a와 같다.
-const SCHEDULE_VERSION = '2026-12-05b';
+// 2026-12-06a(2026-12-06 07:20 제미나이 요청):
+//   1) 2주차 12/8(화)·12/9(수) 전공수학 체크리스트에 DAY 04·DAY 05 문제지 ID를 명시
+//      (20261206-MATH-D04-01~05 / 20261206-MATH-D05-01~05). 나머지 일정 문구·카드 40장은 2026-12-05b와 같다.
+//   2) 미완료 학습 자동 다음 날 이월(Auto-Rollover) — 앱을 열 때 이전 날짜의 미완료 항목을 오늘 같은 과목
+//      카드로 자동 이월(원래 날짜는 rolledOverTo, 이월 항목은 carriedFrom/origId 로 1회만).
+//   3) 진도 탭 [주간 / 월간] 구분 보기(주간 = 월~일 7일, 과목별 계획·일별 진도·완료/미완료·이월 상태).
+const SCHEDULE_VERSION = '2026-12-06a';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -589,7 +665,7 @@ const SCHEDULE = {
     },
     checklist: [
       '[전공수학] DAY 04 페르마·오일러·윌슨 정리 교재 정독',
-      '[전공수학] DAY 04 제출용 문제지 풀이',
+      '[전공수학] DAY 04 제출용 문제지(20261206-MATH-D04-01~05) 풀이',
       '[수교론] 딘즈 교재 정독 및 인출시험지 작성',
       '[수교론] 수교론 암기카드 인출',
       '[교육학] 에릭슨·콜버그 교재 정독 및 인출시험지 작성',
@@ -606,7 +682,7 @@ const SCHEDULE = {
     },
     checklist: [
       '[전공수학] DAY 05 수론적 함수·뫼비우스 반전공식 교재 정독',
-      '[전공수학] DAY 05 제출용 문제지 풀이',
+      '[전공수학] DAY 05 제출용 문제지(20261206-MATH-D05-01~05) 풀이',
       '[수교론] 오수벨·가네 교재 정독 및 인출시험지 작성',
       '[수교론] 수교론 암기카드 인출',
       '[교육학] 행동주의·인지주의 교재 정독 및 인출시험지 작성',
@@ -777,6 +853,7 @@ function applySchedule() {
     if (!day.seconds || typeof day.seconds !== 'object') day.seconds = { edu: 0, medt: 0, math: 0 };
     const oldList = Array.isArray(day.checklist) ? day.checklist : [];
     const doneByText = {};
+    const rollByText = {};   // 2026-12-06a: 자동 이월 표시(rolledOverTo)도 일정 버전 교체에서 보존한다.
     const extra = [];
     const freshTexts = {};
     fresh.forEach(function(it) { freshTexts[it.text] = true; });
@@ -784,14 +861,19 @@ function applySchedule() {
       if (!it || !it.text) return;
       if (it.sched) {
         doneByText[it.text] = !!it.done;
+        if (it.rolledOverTo) rollByText[it.text] = it.rolledOverTo;
         // 체크리스트를 세분화해 문구가 사라진 항목이라도 이미 완료한 기록은 지우지 않고 목록 끝에 남긴다.
-        if (it.done && !freshTexts[it.text]) extra.push({ text: it.text, done: true, keep: true });
+        if ((it.done || it.rolledOverTo) && !freshTexts[it.text]) {
+          const keep = Object.assign({}, it); keep.keep = true; extra.push(keep);
+        }
       } else {
-        // 사용자가 직접 추가한 항목은 완료 여부와 상관없이 그대로 보존한다.
-        if (!freshTexts[it.text]) extra.push({ text: it.text, done: !!it.done, keep: true });
+        // 사용자가 직접 추가한 항목·이월된 항목은 필드(carriedFrom·origId·sub·moved)까지 그대로 보존한다.
+        if (!freshTexts[it.text]) {
+          const cp = Object.assign({}, it); cp.keep = true; extra.push(cp);
+        }
       }
     });
-    fresh.forEach(function(it) { if (doneByText[it.text]) it.done = true; });
+    fresh.forEach(function(it) { if (doneByText[it.text]) it.done = true; if (rollByText[it.text]) it.rolledOverTo = rollByText[it.text]; });
     day.checklist = fresh.concat(extra);
     if (typeof isoNow === 'function') day.updatedAt = isoNow(); // 일정이 바뀌면 드라이브 사본에도 최신 진도로 반영
   });
@@ -815,6 +897,112 @@ function bootToday() {
   if (st.cardType !== 'NEW' && st.cardType !== 'REVIEW') st.cardType = 'ALL'; // 카드 유형 필터(전체/신규/복습)
   if (st.timer.date && st.timer.date < TODAY && !st.timer.running && !st.timer.paused) st.timer.date = TODAY;
   if (!st.days[st.curDate]) st.days[st.curDate] = { mode: 'A', seconds: { edu: 0, medt: 0, math: 0 }, topics: {}, checklist: [] };
+  // 2026-12-06a: 진도 탭 주간/월간 보기 상태
+  if (st.progView !== 'WEEK' && st.progView !== 'MONTH') st.progView = 'WEEK';
+  if (!st.weekStart) st.weekStart = weekStartOf(kstToday());
+  if (!st.currMonth) st.currMonth = kstToday().slice(0, 7);
+  if (!st.pmSel) st.pmSel = kstToday();
+  if (!Array.isArray(st.wkOpen)) st.wkOpen = [];
+  if (!Array.isArray(st.rolloverLog)) st.rolloverLog = [];
+  // 2026-12-06a: 자동 이월을 시작한 날(이 기기에서 앱을 쓰기 시작한 날).
+  if (!st.liveFrom) { adoptHistory = !FIRST_RUN; st.liveFrom = kstToday(); }
+  st.lastToday = kstToday();
+}
+
+/* ── 자동 다음 날 이월(Auto-Rollover) — 2026-12-06a 제미나이 요청 ─────────────────
+   앱을 열었을 때 실제 오늘보다 이전 날짜에 '미완료'로 남아 있는 체크리스트 항목을
+   오늘 날짜의 같은 과목 카드로 자동 이월한다.
+     · 원래 항목: rolledOverTo(넘긴 날짜)만 붙이고 목록에는 그대로 보존 → 그날 진도에서 빠져 중복 카운트 없음
+     · 이월 항목: carriedFrom(원래 날짜)·origId(원래 날짜|문구) 로 1회만 생성 → 여러 번 열어도 중복 없음
+     · 이월된 항목도 다시 다음 날로 이어 이월된다(carriedFrom 은 처음 날짜 유지, 배지에 표시)
+     · 평일 미완료 → 다음 날, 주말(모드 B)에서 못 끝낸 분량 → 다음 주 월요일로 이어진다
+     · 사용자가 직접 추가한 항목(+ 로 추가)은 건드리지 않는다(기록 보존).
+*/
+function kstToday() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }); }
+function normTxt(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
+function chkOrigId(ds, it) { return ds + '|' + normTxt(it && it.text); }
+function isCarryable(it) {
+  if (!it || !it.text) return false;
+  if (it.done) return false;
+  if (it.rolledOverTo) return false;
+  return !!(it.sched || it.carriedFrom || it.moved);   // 일정 항목·이월 항목·직접 미룬 항목만
+}
+// 이월 대상 날짜: 이 기기에서 앱을 쓰기 시작한 날(liveFrom) 이후의 지난 날짜.
+// 이 버전으로 올라오기 전부터 쓰던 기기는 그 이전 기록도 한 번은 인정한다(밀린 학습을 그대로 끌어올리기 위해).
+function rolloverEligible(ds) {
+  if (st.liveFrom && ds >= st.liveFrom) return true;
+  return adoptHistory;
+}
+function autoRollover() {
+  const today = kstToday();
+  if (!st.days || typeof st.days !== 'object') st.days = {};
+  if (!Array.isArray(st.rolloverLog)) st.rolloverLog = [];
+  const past = Object.keys(st.days).filter(function (d) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today;
+  }).sort();
+  if (!past.length) return 0;
+  if (!st.days[today]) {
+    const sch = SCHEDULE[today];
+    const wd = dowOf(today);
+    const nd = newDayObj(sch ? sch.mode : ((wd === 6 || wd === 0) ? 'B' : 'A'));
+    if (sch) { nd.order = sch.order; nd.topics = Object.assign({}, sch.topics); }
+    st.days[today] = nd;
+  }
+  const target = st.days[today];
+  if (!Array.isArray(target.checklist)) target.checklist = [];
+  let moved = 0, absorbed = 0;
+  const fromDates = {};
+  const touched = {};
+  past.forEach(function (ds) {
+    if (!rolloverEligible(ds)) return;
+    const day = st.days[ds];
+    if (!day || !Array.isArray(day.checklist)) return;
+    day.checklist.forEach(function (it) {
+      if (!isCarryable(it)) return;
+      const origId = it.origId || chkOrigId(ds, it);
+      const lineage = it.carriedFrom || ds;
+      const carried = target.checklist.filter(function (x) { return x && x.origId === origId; })[0];
+      if (carried) { it.rolledOverTo = today; moved += 1; touched[ds] = true; return; }   // 이미 이월됨
+      // 같은 문구가 오늘 목록에 이미 있으면(오늘 일정의 같은 항목·다른 날 중복 이월) 새로 만들지 않고 흡수한다.
+      const twin = target.checklist.filter(function (x) {
+        return x && !x.rolledOverTo && normTxt(x.text) === normTxt(it.text);
+      })[0];
+      if (twin) {
+        if (twin.carriedFrom && twin.carriedFrom > lineage) twin.carriedFrom = lineage;   // 배지는 더 이른 날짜
+        it.rolledOverTo = today; absorbed += 1; touched[ds] = true; return;
+      }
+      const item = { text: it.text, done: false, sched: false, carriedFrom: lineage, origId: origId };
+      const sub = it.sub || chkSub(it);
+      if (sub !== 'etc') item.sub = sub;
+      target.checklist.push(item);
+      it.rolledOverTo = today;
+      moved += 1; touched[ds] = true;
+      fromDates[lineage] = true;
+    });
+  });
+  if (!moved && !absorbed) return 0;
+  st.rolloverLog.unshift({ date: today, at: isoNow(), moved: moved, absorbed: absorbed, from: Object.keys(fromDates).sort() });
+  st.rolloverLog = st.rolloverLog.slice(0, 30);
+  touchDay(today);
+  Object.keys(touched).forEach(touchDay);
+  save();
+  queueSync();
+  return moved + absorbed;
+}
+// 앱을 켜 둔 채 날짜가 바뀌었을 때(자정 넘김·백그라운드 복귀) 오늘 화면을 새 날짜로 맞추고 이월한다.
+function checkDayChange() {
+  const t = kstToday();
+  const prev = st.lastToday;
+  if (!prev) { st.lastToday = t; save(); return 0; }
+  if (prev === t) return 0;
+  st.lastToday = t;
+  if (!st.curDate || st.curDate < t) st.curDate = t;
+  if (!st.selDate || st.selDate < t) st.selDate = t;
+  if (!st.weekStart || st.weekStart === weekStartOf(prev)) st.weekStart = weekStartOf(t);
+  if (!st.pmSel || st.pmSel < t) st.pmSel = t;
+  const n = autoRollover();
+  save(); render();
+  return n;
 }
 
 // v1 -> v2 이관: 이전 배포(v1)의 학습기록·타이머·카드를 새 저장키로 한 번만 옮긴다.
@@ -892,7 +1080,17 @@ function buildSyncPayload() {
       seconds: { edu: s.edu || 0, medt: s.medt || 0, math: s.math || 0 },
       order: v.order || '',
       topics: v.topics || {},
-      checklist: (v.checklist || []).map(function (c) { return { text: c.text, done: !!c.done }; }),
+      // 2026-12-06a: 항목 성격(과목·일정·이월)도 드라이브 사본에 남겨 새 기기 복원에서 이월 중복이 생기지 않게 한다.
+      checklist: (v.checklist || []).map(function (c) {
+        const o = { text: c.text, done: !!c.done };
+        if (c.sub) o.sub = c.sub;
+        if (c.sched) o.sched = true;
+        if (c.moved) o.moved = true;
+        if (c.carriedFrom) o.carriedFrom = c.carriedFrom;
+        if (c.origId) o.origId = c.origId;
+        if (c.rolledOverTo) o.rolledOverTo = c.rolledOverTo;
+        return o;
+      }),
       // 2026-12-04c: 10분 타임테이블 색칠·컨디션·한 줄 회고도 드라이브 사본에 함께 남긴다.
       timeBlocks: (v.timeBlocks && typeof v.timeBlocks === 'object') ? v.timeBlocks : {},
       mood: v.mood || '',
@@ -1209,6 +1407,184 @@ function renderArchive(subLabel) {
   }).join('');
 }
 
+/* ── 진도 탭 주간/월간 보기 (2026-12-06a 제미나이 요청) ─────────────────────────
+   [주간] 월~일 1주 단위 — 과목별 계획 대비 완료·미완료·이월 상태와 일별 진도(펼치면 항목별 체크)
+   [월간] 기존 달력 스타일 유지 + 날짜별 완료/전체, 날짜를 누르면 그날 계획·진도 표시
+   체크·타이머 기록·자동 이월이 일어나면 render()가 둘 다 다시 그리므로 항상 최신으로 맞는다. */
+const PROG_COLS = [
+  { k: 'math', n: '전공수학', short: '전공', c: 's-math', f: '#E2B4BD', b: '#C9939E' },
+  { k: 'medt', n: '수학교육론', short: '수교', c: 's-medt', f: '#B8D0C0', b: '#95B5A0' },
+  { k: 'edu',  n: '교육학',   short: '교육', c: 's-edu',  f: '#B4C8DC', b: '#8FAAC4' }
+];
+function progItemsOf(ds) {
+  const day = st.days && st.days[ds];
+  if (!day || !Array.isArray(day.checklist)) return [];
+  return day.checklist.map(function (it, i) { return { it: it, i: i, ds: ds, sub: chkSub(it) }; })
+    .filter(function (o) { return o.it && o.it.text; });
+}
+function progStat(list) {
+  const eff = list.filter(function (o) { return !o.it.rolledOverTo; });
+  return {
+    total: eff.length,
+    done: eff.filter(function (o) { return !!o.it.done; }).length,
+    carried: eff.filter(function (o) { return !!o.it.carriedFrom; }).length,
+    rolledOut: list.filter(function (o) { return !!o.it.rolledOverTo; }).length
+  };
+}
+function setProgView(v) { st.progView = (v === 'MONTH') ? 'MONTH' : 'WEEK'; save(); render(); }
+function shiftWeek(n) { st.weekStart = addDays(st.weekStart || weekStartOf(kstToday()), n * 7); save(); render(); }
+function goThisWeek() { st.weekStart = weekStartOf(kstToday()); save(); render(); }
+function shiftPM(n) {
+  const [y, m] = (st.currMonth || kstToday().slice(0, 7)).split('-').map(Number);
+  const dt = new Date(y, m - 1 + n, 1);
+  st.currMonth = dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+  save(); render();
+}
+function goThisMonth() { st.currMonth = kstToday().slice(0, 7); st.pmSel = kstToday(); save(); render(); }
+function selPM(ds) { st.pmSel = ds; save(); render(); }
+function toggleWk(ds) {
+  if (!Array.isArray(st.wkOpen)) st.wkOpen = [];
+  const i = st.wkOpen.indexOf(ds);
+  if (i >= 0) st.wkOpen.splice(i, 1); else st.wkOpen.push(ds);
+  save(); render();
+}
+// 주간/월간 보기에서 바로 체크 — 오늘 화면의 toggleChk 와 같은 효과(이월 완료된 항목은 읽기 전용)
+function toggleChkAt(ds, i) {
+  const day = st.days && st.days[ds];
+  if (!day || !Array.isArray(day.checklist)) return;
+  const c = day.checklist[i];
+  if (!c || c.rolledOverTo) return;
+  c.done = !c.done;
+  save(); touchDay(ds); queueSync(); render();
+}
+function renderProgress() {
+  const today = kstToday();
+  const isMonth = st.progView === 'MONTH';
+  const bw = document.getElementById('pvw-week'), bm = document.getElementById('pvw-month');
+  if (bw) bw.classList.toggle('active', !isMonth);
+  if (bm) bm.classList.toggle('active', isMonth);
+  const pw = document.getElementById('progWeek'), pmo = document.getElementById('progMonth');
+  if (pw) pw.classList.toggle('hidden', isMonth);
+  if (pmo) pmo.classList.toggle('hidden', !isMonth);
+  if (isMonth) renderProgMonth(today); else renderProgWeek(today);
+}
+function renderProgWeek(today) {
+  const ws = st.weekStart || weekStartOf(today);
+  st.weekStart = ws;
+  const days = [];
+  for (let i = 0; i < 7; i++) days.push(addDays(ws, i));
+  const WD = ['월', '화', '수', '목', '금', '토', '일'];
+  const ttl = document.getElementById('wkTitle');
+  if (ttl) ttl.textContent = mmddOf(ws) + ' ~ ' + mmddOf(days[6]);
+  const all = [];
+  days.forEach(function (ds) { progItemsOf(ds).forEach(function (o) { all.push(o); }); });
+  const sum = document.getElementById('wkSummary');
+  if (sum) sum.innerHTML = PROG_COLS.map(function (c) {
+    const s = progStat(all.filter(function (o) { return o.sub === c.k; }));
+    const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+    return '<div class="wk-sum"><div class="wk-sum-top">' +
+      '<span><span class="' + c.c + '" style="display:inline-block;margin-right:6px;"><i class="sub-dot"></i></span>' + c.n + '</span>' +
+      '<span class="wk-sum-num">완료 ' + s.done + '/' + s.total + ' · ' + pct + '%' +
+        (s.carried ? ' · 이월 ' + s.carried : '') + (s.rolledOut ? ' · 넘김 ' + s.rolledOut : '') + '</span></div>' +
+      '<div class="bal-track" style="margin-top:6px;"><div class="bal-fill" style="width:' + (pct > 0 ? Math.max(2, pct) : 0) +
+        '%;background:' + c.f + ';border:1px solid ' + c.b + ';"></div></div></div>';
+  }).join('');
+  const db = document.getElementById('wkDays');
+  if (!db) return;
+  db.innerHTML = days.map(function (ds, idx) {
+    const day = (st.days && st.days[ds]) || {};
+    const items = progItemsOf(ds);
+    const s = progStat(items);
+    const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+    const open = (st.wkOpen || []).indexOf(ds) >= 0;
+    const parts = PROG_COLS.map(function (c) {
+      const cs = progStat(items.filter(function (o) { return o.sub === c.k; }));
+      const mins = Math.round((((day.seconds || {})[c.k]) || 0) / 60);
+      if (!cs.total && !mins) return '';
+      return '<span class="wk-part ' + c.c + '"><i class="sub-dot"></i>' + c.short + ' ' + cs.done + '/' + cs.total +
+        (mins ? ' · ' + mins + '분' : '') + '</span>';
+    }).join('');
+    const rowsHtml = items.length ? items.map(function (o) {
+      const it = o.it;
+      const rolled = !!it.rolledOverTo;
+      const badge = rolled ? '<span class="bad-out">→ ' + mmddOf(it.rolledOverTo) + ' 이월</span>'
+        : (it.carriedFrom ? '<span class="bad-carry">이월 ' + mmddOf(it.carriedFrom) + '</span>' : '');
+      return '<div class="wk-item' + (it.done ? ' done' : '') + (rolled ? ' rolled' : '') + '">' +
+        '<span class="' + (o.sub === 'etc' ? '' : o.sub === 'math' ? 's-math' : o.sub === 'medt' ? 's-medt' : 's-edu') + '"><i class="sub-dot"></i></span>' +
+        '<span class="wk-tx">' + escHtml(chkLabel(it)) + badge + '</span>' +
+        (rolled ? '<span style="font-size:11px;color:var(--muted);font-weight:800;">이월됨</span>'
+          : '<input type="checkbox" ' + (it.done ? 'checked' : '') + ' style="width:20px;height:20px;" onchange="toggleChkAt(\'' + ds + '\',' + o.i + ')" />') +
+        '</div>';
+    }).join('') : '<div class="sub-chk-empty">이 날짜에 체크리스트가 없습니다.</div>';
+    const tp = day.topics || {};
+    const plan = (tp.edu || tp.medt || tp.math)
+      ? '<div class="tt-note">계획 — 교 ' + escHtml(tp.edu || '-') + ' / 수 ' + escHtml(tp.medt || '-') + ' / 전 ' + escHtml(tp.math || '-') + '</div>' : '';
+    return '<div class="wk-day' + (ds === today ? ' today' : '') + '">' +
+      '<div class="wk-day-hd" onclick="toggleWk(\'' + ds + '\')">' +
+        '<span class="wkh-date">' + mmddOf(ds) + '<span class="wkh-dow">' + WD[idx] + (ds === today ? ' · 오늘' : '') + '</span>' +
+          (day.mode ? '<span class="wkh-mode ' + day.mode + '">' + (day.mode === 'REST' ? '휴식' : day.mode) + '</span>' : '') + '</span>' +
+        '<span class="wkh-pct">' + (s.total ? s.done + '/' + s.total + ' · ' + pct + '%' : '계획 없음') +
+          (s.carried ? ' <span class="bad-carry">이월 ' + s.carried + '</span>' : '') +
+          (s.rolledOut ? ' <span class="bad-out">넘김 ' + s.rolledOut + '</span>' : '') + ' ' + (open ? '▲' : '▼') + '</span>' +
+      '</div>' +
+      '<div class="wk-parts">' + (parts || '<span class="wk-part">기록 없음</span>') + '</div>' +
+      (open ? '<div class="wk-items">' + rowsHtml + plan + '</div>' : '') +
+      '</div>';
+  }).join('');
+}
+function renderProgMonth(today) {
+  const ym = st.currMonth || today.slice(0, 7);
+  st.currMonth = ym;
+  const [y, m] = ym.split('-').map(Number);
+  const ttl = document.getElementById('pmTitle');
+  if (ttl) ttl.textContent = ym;
+  const hd = document.getElementById('pmHead');
+  if (hd) hd.innerHTML = ['일', '월', '화', '수', '목', '금', '토'].map(function (d) { return '<div class="pm-hd">' + d + '</div>'; }).join('');
+  const fd = new Date(y, m - 1, 1).getDay(), ld = new Date(y, m, 0).getDate();
+  let ch = '';
+  for (let i = 0; i < fd; i++) ch += '<div></div>';
+  for (let d = 1; d <= ld; d++) {
+    const ds = ym + '-' + String(d).padStart(2, '0');
+    const day = st.days && st.days[ds];
+    const items = progItemsOf(ds);
+    const s = progStat(items);
+    const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+    const carryIn = items.some(function (o) { return !!o.it.carriedFrom && !o.it.rolledOverTo; });
+    ch += '<div class="cal-day' + (ds === st.pmSel ? ' sel' : '') + (ds === today ? ' today' : '') + '" onclick="selPM(\'' + ds + '\')">' +
+      '<div>' + d + '</div>' +
+      '<div style="color:var(--pri);font-size:11px;">' + (day ? (day.mode === 'REST' ? '휴식' : day.mode) : '') + '</div>' +
+      (s.total ? '<div class="pm-rate">' + s.done + '/' + s.total + '</div><div class="pm-bar"><i style="width:' + pct + '%;"></i></div>' : '') +
+      (carryIn ? '<div class="pm-flag">이월</div>' : '') +
+      '</div>';
+  }
+  const cells = document.getElementById('pmCells');
+  if (cells) cells.innerHTML = ch;
+  const sel = st.pmSel || today;
+  const day = st.days && st.days[sel];
+  const items = progItemsOf(sel);
+  const s = progStat(items);
+  const body = document.getElementById('pmBody');
+  if (!body) return;
+  if (!day) {
+    body.innerHTML = '<div class="pm-detail">' + sel + ' — 과제가 없는 날입니다.</div>';
+    return;
+  }
+  const per = PROG_COLS.map(function (c) {
+    const cs = progStat(items.filter(function (o) { return o.sub === c.k; }));
+    if (!cs.total) return '';
+    return '<span class="wk-part ' + c.c + '"><i class="sub-dot"></i>' + c.short + ' ' + cs.done + '/' + cs.total + '</span>';
+  }).join(' ');
+  const carried = items.filter(function (o) { return !!o.it.carriedFrom && !o.it.rolledOverTo; });
+  const rolledOut = items.filter(function (o) { return !!o.it.rolledOverTo; });
+  body.innerHTML = '<div class="pm-detail"><b>' + sel + '</b> · ' + (day.mode === 'REST' ? '휴식' : '모드 ' + day.mode) +
+    ' · 달성률 ' + (s.total ? Math.round(s.done / s.total * 100) : 0) + '% (' + s.done + '/' + s.total + ')<br/>' +
+    '<span style="font-size:12.5px;color:var(--muted);">교 ' + escHtml((day.topics || {}).edu || '-') + '<br/>수 ' + escHtml((day.topics || {}).medt || '-') + '<br/>전 ' + escHtml((day.topics || {}).math || '-') + '</span>' +
+    (per ? '<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;">' + per + '</div>' : '') +
+    (carried.length ? '<div class="tt-note">이월 들어옴 ' + carried.length + '건 (' + carried.map(function (o) { return mmddOf(o.it.carriedFrom); }).join(', ') + ')</div>' : '') +
+    (rolledOut.length ? '<div class="tt-note">다음 날짜로 넘김 ' + rolledOut.length + '건 (' + rolledOut.map(function (o) { return mmddOf(o.it.rolledOverTo); }).join(', ') + ')</div>' : '') +
+    '<button class="m-btn" style="display:inline-flex;width:auto;padding:5px 10px;margin-top:8px;" onclick="st.curDate=\'' + sel + '\';save();goV(\'today\',document.querySelector(\'.bottom-nav button\'));">이 날 화면 열기</button></div>';
+}
+
 function render() {
   syncT();
   const d = st.days[st.curDate] || { mode:'A', seconds:{edu:0,medt:0,math:0}, topics:{}, checklist:[], sheets:{} };
@@ -1220,9 +1596,11 @@ function render() {
   const tg = tgMin(d.mode);
 
   /* ── 상단: 전체 달성률 + 모드 원터치 전환 (2026-12-04c) ─────────────── */
+  // 2026-12-06a: 다른 날짜로 이월된 항목(rolledOverTo)은 그날 진도에서 빼고 센다(중복 카운트 방지).
   const list = d.checklist || [];
-  const doneN = list.filter(function (x) { return x && x.done; }).length;
-  document.getElementById('rateTop').textContent = '달성률 ' + (list.length ? Math.round(doneN / list.length * 100) : 0) + '%';
+  const liveList = list.filter(function (x) { return x && !x.rolledOverTo; });
+  const doneN = liveList.filter(function (x) { return x.done; }).length;
+  document.getElementById('rateTop').textContent = '달성률 ' + (liveList.length ? Math.round(doneN / liveList.length * 100) : 0) + '%';
   document.getElementById('modeBtns').innerHTML = MODE_DEFS.map(function (md) {
     const mt = tgMin(md[0]);
     const tot = mt.edu + mt.medt + mt.math;
@@ -1233,19 +1611,39 @@ function render() {
   }).join('');
 
   /* ── 과목 카드 + 카드 안에 통합된 체크리스트 ─────────────────────── */
-  document.getElementById('subList').innerHTML = SUBJECTS.map(function (s) {
+  const rollNow = document.getElementById('rollNote');
+  if (rollNow) {
+    const carried = liveList.filter(function (x) { return x.carriedFrom; });
+    if (carried.length) {
+      const froms = carried.map(function (x) { return x.carriedFrom; }).sort();
+      rollNow.classList.remove('hidden');
+      rollNow.innerHTML = '🔁 <b>자동 이월 ' + carried.length + '건</b> — ' + mmddOf(froms[0]) +
+        (froms[0] === froms[froms.length - 1] ? '' : '~' + mmddOf(froms[froms.length - 1])) +
+        ' 미완료 항목이 오늘로 넘어왔습니다. 끝낸 항목은 체크하면 됩니다.';
+    } else {
+      rollNow.classList.add('hidden');
+      rollNow.innerHTML = '';
+    }
+  }
+  const subListEl = document.getElementById('subList');
+  if (subListEl) subListEl.innerHTML = SUBJECTS.map(function (s) {
     const mins = ((d.seconds[s.k] || 0) / 60).toFixed(1);
     const rows = list.map(function (c, i) { return { c: c, i: i }; })
       .filter(function (o) { return o.c && chkSub(o.c) === s.k; });
+    const cN = rows.filter(function (o) { return o.c.carriedFrom && !o.c.done; }).length;
     const rowsHtml = rows.length ? rows.map(function (o) {
       const c = o.c;
-      return '<div class="chk-row ' + (c.done ? 'done' : '') + '">' +
-        '<label style="display:flex;gap:8px;align-items:center;flex:1;"><input type="checkbox" ' + (c.done ? 'checked' : '') + ' onchange="toggleChk(' + o.i + ')"/><span>' + escHtml(chkLabel(c)) + '</span></label>' +
-        (c.done ? '' : '<button class="mv-btn" onclick="askPostpone(' + o.i + ')" aria-label="미루기">→</button>') +
+      const rolled = !!c.rolledOverTo;
+      const badge = rolled ? '<span class="bad-out">→ ' + mmddOf(c.rolledOverTo) + ' 이월</span>'
+        : (c.carriedFrom ? '<span class="bad-carry">이월 ' + mmddOf(c.carriedFrom) + '</span>' : '');
+      return '<div class="chk-row ' + (c.done ? 'done' : '') + (rolled ? ' rolled' : '') + '">' +
+        '<label style="display:flex;gap:8px;align-items:center;flex:1;"><input type="checkbox" ' + (c.done ? 'checked' : '') + (rolled ? ' disabled' : '') + ' onchange="toggleChk(' + o.i + ')"/><span>' + escHtml(chkLabel(c)) + badge + '</span></label>' +
+        (!c.done && !rolled ? '<button class="mv-btn" onclick="askPostpone(' + o.i + ')" aria-label="미루기">→</button>' : '') +
         '</div>';
     }).join('') : '<div class="sub-chk-empty">이 과목 체크리스트가 없습니다.</div>';
     return '<div class="sub-item ' + s.cls + '">' +
-      '<div class="sub-top"><span class="sub-name"><span class="sub-dot"></span>' + s.n + '</span><span>' + mins + ' / ' + tg[s.k] + '분</span></div>' +
+      '<div class="sub-top"><span class="sub-name"><span class="sub-dot"></span>' + s.n + '</span><span>' + mins + ' / ' + tg[s.k] + '분' +
+        (cN ? ' · <span class="bad-carry">이월 ' + cN + '</span>' : '') + '</span></div>' +
       '<div class="sub-topic">' + escHtml(d.topics[s.k] || '-') + '</div>' +
       '<div class="sub-chk">' + rowsHtml +
         '<button class="add-chk" onclick="addChk(\'' + s.k + '\')">+ ' + s.short + ' 할 일 추가</button>' +
@@ -1261,9 +1659,12 @@ function render() {
     etcBox.classList.remove('hidden');
     document.getElementById('etcItems').innerHTML = etc.map(function (o) {
       const c = o.c;
-      return '<div class="chk-row ' + (c.done ? 'done' : '') + '">' +
-        '<label style="display:flex;gap:10px;align-items:center;flex:1;"><input type="checkbox" ' + (c.done ? 'checked' : '') + ' onchange="toggleChk(' + o.i + ')"/><span>' + escHtml(chkLabel(c)) + '</span></label>' +
-        (c.done ? '' : '<button class="mv-btn" onclick="askPostpone(' + o.i + ')" aria-label="미루기">→</button>') +
+      const rolled = !!c.rolledOverTo;
+      const badge = rolled ? '<span class="bad-out">→ ' + mmddOf(c.rolledOverTo) + ' 이월</span>'
+        : (c.carriedFrom ? '<span class="bad-carry">이월 ' + mmddOf(c.carriedFrom) + '</span>' : '');
+      return '<div class="chk-row ' + (c.done ? 'done' : '') + (rolled ? ' rolled' : '') + '">' +
+        '<label style="display:flex;gap:10px;align-items:center;flex:1;"><input type="checkbox" ' + (c.done ? 'checked' : '') + (rolled ? ' disabled' : '') + ' onchange="toggleChk(' + o.i + ')"/><span>' + escHtml(chkLabel(c)) + badge + '</span></label>' +
+        (!c.done && !rolled ? '<button class="mv-btn" onclick="askPostpone(' + o.i + ')" aria-label="미루기">→</button>' : '') +
         '</div>';
     }).join('');
   } else {
@@ -1271,9 +1672,10 @@ function render() {
     document.getElementById('etcItems').innerHTML = '';
   }
 
-  /* ── 10분 타임테이블 · 오늘 회고 ──────────────────────────────── */
+  /* ── 10분 타임테이블 · 오늘 회고 · 진도(주간/월간) ─────────────────── */
   renderTT(d);
   renderMood(d);
+  renderProgress();
 
   const [y,m] = st.calMonth.split('-').map(Number);
   document.getElementById('calTitle').textContent = `${y}-${String(m).padStart(2,'0')}`;
@@ -1367,7 +1769,7 @@ function render() {
   renderBalance();
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 기본 암기카드 40장 단답형 개편(핵심 키워드 Q/A·단원·레벨 교체, 교육학 20·수교론 20) · 카드 ID·예정일·누적 평가 이력과 일정·타이머·체크리스트·타임테이블·회고·드라이브 동기화 유지';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 미완료 학습 자동 다음 날 이월(평일→다음 날, 주말 모드 B에서 소화, 일요일까지 못 끝낸 항목은 다음 주 월요일로) · 진도 탭 [주간/월간] 보기 신설 · 12/8 DAY 04(20261206-MATH-D04-01~05)·12/9 DAY 05(20261206-MATH-D05-01~05) 문제지 ID 반영 · 기본 암기카드 40장(단답형)의 ID·예정일·누적 평가 이력과 타이머·체크리스트·타임테이블·회고·드라이브 동기화 유지';
   renderSyncStatus();
 }
 
@@ -1699,7 +2101,11 @@ function rCard(id,g){
   st.cShow=false; touchCard(id); save(); queueSync(); render();
 }
 function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_v2_${st.curDate}.json`; a.click(); }
-function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; bootToday(); autoRollover(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
+// 2026-12-06a: 앱을 열 때, 그리고 켜 둔 사이 날짜가 바뀜 때 미완료 학습을 오늘로 자동 이월한다.
+setInterval(checkDayChange, 60000);
+document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDayChange(); });
+autoRollover();
 render();
 initSync();
 </script>

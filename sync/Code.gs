@@ -221,8 +221,12 @@ function finishDay_(day) {
   var s = day.seconds || {};
   day.totalSeconds = num_(s.edu) + num_(s.medt) + num_(s.math);
   var list = Array.isArray(day.checklist) ? day.checklist : [];
-  day.checklistTotal = list.length;
-  day.checklistDone = list.filter(function (c) { return c && c.done; }).length;
+  // 2026-12-06a: 다른 날짜로 이월한 항목(rolledOverTo)은 그날 진도에서 빼고 센다(중복 카운트 방지).
+  var live = list.filter(function (c) { return c && !c.rolledOverTo; });
+  day.checklistTotal = live.length;
+  day.checklistDone = live.filter(function (c) { return c && c.done; }).length;
+  day.checklistCarriedIn = live.filter(function (c) { return c && c.carriedFrom; }).length;
+  day.checklistRolledOut = list.filter(function (c) { return c && c.rolledOverTo; }).length;
 }
 
 // 10분 타임테이블 색칠: "HH_M" 키에 math/medt/edu 색만 허용한다.
@@ -249,9 +253,23 @@ function normCheck_(list) {
     }
     var t = String(it.text || '').replace(/\s+/g, ' ').trim();
     if (!t) return;
-    out.push({ text: t, done: !!it.done });
+    var o = { text: t, done: !!it.done };
+    appendChkMeta_(o, it);
+    out.push(o);
   });
   return out;
+}
+
+// 2026-12-06a: 체크리스트 항목의 과목·일정·자동 이월 표시를 버리지 않고 보존한다(덧셈만).
+function appendChkMeta_(dst, src) {
+  if (!dst || !src) return dst;
+  if (!dst.sub && src.sub) dst.sub = String(src.sub);
+  if (src.sched) dst.sched = true;
+  if (src.moved) dst.moved = true;
+  if (!dst.carriedFrom && src.carriedFrom) dst.carriedFrom = String(src.carriedFrom);
+  if (!dst.origId && src.origId) dst.origId = String(src.origId);
+  if (!dst.rolledOverTo && src.rolledOverTo) dst.rolledOverTo = String(src.rolledOverTo);
+  return dst;
 }
 
 function mergeChecklist_(dstList, srcList) {
@@ -259,17 +277,20 @@ function mergeChecklist_(dstList, srcList) {
   var src = normCheck_(srcList);
   if (!dst.length) return src;
   if (!src.length) return dst;
-  var doneByText = {};
-  dst.forEach(function (it) { doneByText[it.text] = !!it.done; });
+  var byText = {};
+  dst.forEach(function (it) { byText[it.text] = it; });
   var out = [];
   var seen = {};
   src.forEach(function (it) {
-    out.push({ text: it.text, done: doneByText[it.text] || !!it.done });
+    var o = { text: it.text, done: !!(byText[it.text] && byText[it.text].done) || !!it.done };
+    appendChkMeta_(o, it);                                 // 1) 폰의 최신 이월 상태 우선
+    if (byText[it.text]) appendChkMeta_(o, byText[it.text]); // 2) 폰이 아직 모르는 이월 표시도 보존
+    out.push(o);
     seen[it.text] = true;
   });
   dst.forEach(function (it) {
     if (seen[it.text]) return;
-    if (it.done) out.push({ text: it.text, done: true }); // 사라진 항목이라도 완료는 보존
+    if (it.done) out.push(it); // 사라진 항목이라도 완료·이월 표시는 보존
   });
   return out;
 }
