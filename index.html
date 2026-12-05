@@ -859,7 +859,8 @@ function applySchedule() {
     fresh.forEach(function(it) { freshTexts[it.text] = true; });
     oldList.forEach(function(it) {
       if (!it || !it.text) return;
-      if (it.sched) {
+      // 예전 백업(동기화 사본)을 복원하면 sched 표시가 없으므로, 새 일정 문구와 같으면 일정 항목으로 본다.
+      if (it.sched || freshTexts[it.text]) {
         doneByText[it.text] = !!it.done;
         if (it.rolledOverTo) rollByText[it.text] = it.rolledOverTo;
         // 체크리스트를 세분화해 문구가 사라진 항목이라도 이미 완료한 기록은 지우지 않고 목록 끝에 남긴다.
@@ -921,11 +922,18 @@ function bootToday() {
 function kstToday() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' }); }
 function normTxt(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
 function chkOrigId(ds, it) { return ds + '|' + normTxt(it && it.text); }
-function isCarryable(it) {
+function isCarryable(it, ds) {
   if (!it || !it.text) return false;
   if (it.done) return false;
   if (it.rolledOverTo) return false;
-  return !!(it.sched || it.carriedFrom || it.moved);   // 일정 항목·이월 항목·직접 미룬 항목만
+  if (it.sched || it.carriedFrom || it.moved) return true;   // 일정 항목·이월 항목·직접 미룬 항목
+  return isScheduledText(ds, it);                            // 예전 백업 복원처럼 sched 표시가 없어도 그날 일정 문구면 일정 항목
+}
+function isScheduledText(ds, it) {
+  const sch = SCHEDULE[ds];
+  if (!sch || !Array.isArray(sch.checklist)) return false;
+  const t = normTxt(it && it.text);
+  return sch.checklist.some(function (x) { return normTxt(x) === t; });
 }
 // 이월 대상 날짜: 이 기기에서 앱을 쓰기 시작한 날(liveFrom) 이후의 지난 날짜.
 // 이 버전으로 올라오기 전부터 쓰던 기기는 그 이전 기록도 한 번은 인정한다(밀린 학습을 그대로 끌어올리기 위해).
@@ -958,7 +966,7 @@ function autoRollover() {
     const day = st.days[ds];
     if (!day || !Array.isArray(day.checklist)) return;
     day.checklist.forEach(function (it) {
-      if (!isCarryable(it)) return;
+      if (!isCarryable(it, ds)) return;
       const origId = it.origId || chkOrigId(ds, it);
       const lineage = it.carriedFrom || ds;
       const carried = target.checklist.filter(function (x) { return x && x.origId === origId; })[0];
@@ -2101,7 +2109,7 @@ function rCard(id,g){
   st.cShow=false; touchCard(id); save(); queueSync(); render();
 }
 function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_v2_${st.curDate}.json`; a.click(); }
-function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; adoptHistory = true; bootToday(); autoRollover(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; adoptHistory = true; applySchedule(); bootToday(); autoRollover(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
 // 2026-12-06a: 앱을 열 때, 그리고 켜 둔 사이 날짜가 바뀜 때 미완료 학습을 오늘로 자동 이월한다.
 setInterval(checkDayChange, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDayChange(); });
