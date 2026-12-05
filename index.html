@@ -1531,11 +1531,11 @@ function renderProgWeek(today) {
       '<div class="wk-day-hd" onclick="toggleWk(\'' + ds + '\')">' +
         '<span class="wkh-date">' + mmddOf(ds) + '<span class="wkh-dow">' + WD[idx] + (ds === today ? ' · 오늘' : '') + '</span>' +
           (day.mode ? '<span class="wkh-mode ' + day.mode + '">' + (day.mode === 'REST' ? '휴식' : day.mode) + '</span>' : '') + '</span>' +
-        '<span class="wkh-pct">' + (s.total ? s.done + '/' + s.total + ' · ' + pct + '%' : '계획 없음') +
+        '<span class="wkh-pct">' + (s.total ? s.done + '/' + s.total + ' · ' + pct + '%' : (s.rolledOut ? '이월됨 ' + s.rolledOut : '계획 없음')) +
           (s.carried ? ' <span class="bad-carry">이월 ' + s.carried + '</span>' : '') +
           (s.rolledOut ? ' <span class="bad-out">넘김 ' + s.rolledOut + '</span>' : '') + ' ' + (open ? '▲' : '▼') + '</span>' +
       '</div>' +
-      '<div class="wk-parts">' + (parts || '<span class="wk-part">기록 없음</span>') + '</div>' +
+      '<div class="wk-parts">' + (parts || (s.rolledOut ? '<span class="wk-part">다음 날짜로 넘김</span>' : '<span class="wk-part">기록 없음</span>')) + '</div>' +
       (open ? '<div class="wk-items">' + rowsHtml + plan + '</div>' : '') +
       '</div>';
   }).join('');
