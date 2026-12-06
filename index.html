@@ -1081,10 +1081,10 @@ const MIG1207B_FROM = '2026-12-07';
 const MIG1207B_TO = '2026-12-12';
 const MIG1207B_DROP = ['[전공수학] DAY 05 미완료 정리 및 핵심 문제 재확인'];
 function migrate1207b() {
-  if (st.mig1207b) return 0;
+  if (st.mig1207b === SCHEDULE_VERSION) return 0;                // 이 일정 버전에서 한 번만
   if (st.scheduleVersion !== SCHEDULE_VERSION) return 0;          // 새 일정을 적용한 뒤에만
   const from = st.days && st.days[MIG1207B_FROM];
-  st.mig1207b = kstToday();
+  st.mig1207b = SCHEDULE_VERSION;
   if (!from || !Array.isArray(from.checklist)) { save(); return 0; }
   const log = { at: isoNow(), version: SCHEDULE_VERSION, moved: [], removed: [] };
   const keyOf = function (t) { return normTxt(t); };
