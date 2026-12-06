@@ -556,6 +556,8 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 //   1) 기본 암기카드 MEDT-014 정답을 수학교육학 표준 용어 '국소적 반례 / 전면적 반례'로 정정(구 표기의 '전역적'을 '전면적'으로).
 //   2) 일정(SCHEDULE) 본문·카드 40장의 ID·예정일·누적 평가 이력·타이머·체크·타임테이블·회고·2026-12-06b 정리
 //      상태(mig1206b)는 2026-12-06c와 같다. 카드 메타(Q/A)는 버전 변경 시 BASE_CARDS 기준으로 다시 맞춰진다.
+//   3) 일정 버전과 별개로 카드 문구 기준(CARD_META_VERSION)을 두어, 드라이브 사본 복원 등으로 일정 버전만
+//      최신이고 카드 옛 문구가 남는 경우에도 앱을 열 때 한 번 BASE_CARDS 문구로 맞춘다(평가 이력은 그대로).
 const SCHEDULE_VERSION = '2026-12-06d';
 const SCHEDULE = {
   '2026-12-01': {
@@ -828,6 +830,10 @@ const BASE_CARDS = [
   { id: 'MEDT-020', sub: 'medt', unit: '프로이덴탈', level: 'L1', q: '전체 공리계 대신 직관적 사실에서 출발해 국지적으로 정리들을 연역 연결하는 방법을 제안한 학자와 그 용어는?', a: '프로이덴탈(Freudenthal) / 국소적 조직화', sourceDate: '2026-12-05', scheduledDate: '2026-12-05' }
 ];
 const CARD_META_KEYS = ['sub', 'unit', 'level', 'q', 'a', 'sourceDate', 'scheduledDate'];
+// 2026-12-06d: 카드 문구(용어 정정)는 일정 버전과 따로 한 번 더 맞춘다.
+//   드라이브 사본 복원처럼 일정 버전은 최신인데 카드 옛 문구가 남는 경우에도 표준 문구로 돌아오게 한다.
+const CARD_META_VERSION = '2026-12-06d';
+
 
 function syncBaseCards() {
   if (!Array.isArray(st.cards)) st.cards = [];
@@ -852,6 +858,13 @@ function syncBaseCards() {
     CARD_META_KEYS.forEach(function(k) { c[k] = base[k]; }); // 예정일·주제 등 메타데이터만 교체
     if (!reviewed) c.nextReview = base.scheduledDate;        // 복습 전 카드는 예정일을 따라 이동
   });
+}
+
+function ensureCardMeta() {
+  if (st.cardMetaVersion === CARD_META_VERSION) return false;
+  syncBaseCards();
+  st.cardMetaVersion = CARD_META_VERSION;
+  return true;
 }
 
 function applySchedule() {
@@ -905,6 +918,7 @@ function applySchedule() {
     if (typeof isoNow === 'function') day.updatedAt = isoNow(); // 일정이 바뀌면 드라이브 사본에도 최신 진도로 반영
   });
   syncBaseCards();
+  st.cardMetaVersion = CARD_META_VERSION;
   st.scheduleVersion = SCHEDULE_VERSION;
   return true;
 }
@@ -1273,6 +1287,7 @@ function checkDayChange() {
 
 // 일정 버전 마이그레이션 + 오늘 날짜 정렬 (학습 기록은 유지)
 applySchedule();
+ensureCardMeta();
 bootToday();
 save();
 
@@ -2359,7 +2374,7 @@ function rCard(id,g){
   st.cShow=false; touchCard(id); save(); queueSync(); render();
 }
 function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_v2_${st.curDate}.json`; a.click(); }
-function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; adoptHistory = true; applySchedule(); bootToday(); migrate1206b(); autoRollover(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1206b(); autoRollover(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
 // 2026-12-06a: 앱을 열 때, 그리고 켜 둔 사이 날짜가 바뀜 때 미완료 학습을 오늘로 자동 이월한다.
 setInterval(checkDayChange, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDayChange(); });
