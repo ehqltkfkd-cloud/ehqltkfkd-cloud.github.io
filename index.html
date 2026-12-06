@@ -568,7 +568,14 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 //   4) 자동 이월도 평일 계획에 맞춘다(rollTargetFor) — 평일 일정에 교육학·수교론 항목이 없으면 그 과목의
 //      미완료 항목은 다음 날로 끌어오지 않고 다가오는 토요일로 보낸다(평일 슬림화가 첫날부터 무너지지 않게).
 //      전공수학·기타 항목과 주말·일정 없는 날의 이월 동작은 2026-12-06b와 같다.
-const SCHEDULE_VERSION = '2026-12-07a';
+// 2026-12-07b(2026-12-07 06:30 현주님 지적 — "모드시간하고 주간계획은 하나도 연동이 안되서 따로 놀고 있는데?"):
+//   1) 모드 시간(MODE_DEFS)·과목별 목표 시간(tgMin)을 2주차 평일 1~1.5시간 집중형에 맞춘다.
+//      모드 A 90분(전공 80·수교 5·교육 5) · 모드 B 360분(교육 150·수교 150·전공 60) · C는 그대로 45분.
+//      tgMin 은 날짜를 함께 받아 2026-12-07 이전(1주차 기록)은 그때 목표(150·600분)로 계산한다.
+//   2) 12/07 체크리스트 정리(1회): 어젯밤 넘어온 교육학 미완료 항목은 중복을 걷어 이번 토요일(12/12)로,
+//      옛 DAY 05 통합 항목은 새 일정의 DAY 05 2건으로 대체 — 12/07 은 새 일정 4건만 남는다.
+//   3) 1주차 일정·기록(타이머·체크·타임테이블·회고·이월)과 암기카드 40장 이력은 그대로 보존한다.
+const SCHEDULE_VERSION = '2026-12-07b';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -682,7 +689,8 @@ const SCHEDULE = {
       math: '정수론 DAY 05 마무리 및 DAY 03·04 오답 점검'
     },
     checklist: [
-      '[전공수학] DAY 05 미완료 정리 및 핵심 문제 재확인',
+      '[전공수학] DAY 05 수론적 함수·뫼비우스 반전공식 교재 정독',
+      '[전공수학] DAY 05 제출용 문제지(20261206-MATH-D05-01~05) 풀이',
       '[전공수학] DAY 03·04 오답 및 핵심 증명 1회 점검',
       '[암기카드] 교육학·수교론 카드 탭 10분 복습'
     ]
@@ -1064,6 +1072,59 @@ function rollTargetDay(ds) {
   if (!Array.isArray(st.days[ds].checklist)) st.days[ds].checklist = [];
   return st.days[ds];
 }
+/* ── 2026-12-07b: 12/07 체크리스트 1회 정리 (2026-12-07 06:30 현주님 지적) ─────────────────
+   2주차 첫날(12/07)에 어젯밤 넘어온 교육학 항목·옛 DAY 05 항목이 새 일정 3건과 섞여 11건이 됐다.
+     ① 교육학 미완료 항목은 같은 문구 1건만 남겨 이번 토요일(12/12, 모드 B)로 옮긴다 — 평일 슬림화 유지.
+     ② 옛 '[전공수학] DAY 05 미완료 정리…' 통합 항목은 새 일정의 DAY 05 2건으로 대체한다.
+   이미 완료(done)된 항목은 건드리지 않고, 한 번만 돌고(st.mig1207b), 정리된 상태에서는 아무것도 하지 않는다. */
+const MIG1207B_FROM = '2026-12-07';
+const MIG1207B_TO = '2026-12-12';
+const MIG1207B_DROP = ['[전공수학] DAY 05 미완료 정리 및 핵심 문제 재확인'];
+function migrate1207b() {
+  if (st.mig1207b) return 0;
+  if (st.scheduleVersion !== SCHEDULE_VERSION) return 0;          // 새 일정을 적용한 뒤에만
+  const from = st.days && st.days[MIG1207B_FROM];
+  st.mig1207b = kstToday();
+  if (!from || !Array.isArray(from.checklist)) { save(); return 0; }
+  const log = { at: isoNow(), version: SCHEDULE_VERSION, moved: [], removed: [] };
+  const keyOf = function (t) { return normTxt(t); };
+  const dropKeys = {};
+  MIG1207B_DROP.forEach(function (t) { dropKeys[keyOf(t)] = true; });
+  // ① 교육학 미완료 항목 → 12/12 (같은 문구는 1건만)
+  const tgt = rollTargetDay(MIG1207B_TO);
+  const seen = {};
+  from.checklist.forEach(function (it) {
+    if (!it || !it.text || it.done) return;                        // 완료 기록은 그대로
+    if (chkSub(it) !== 'edu') return;
+    const key = keyOf(it.text);
+    if (seen[key]) { log.removed.push({ date: MIG1207B_FROM, text: it.text, why: '중복 사본(1건만 이동)' }); return; }
+    seen[key] = true;
+    if (!tgt.checklist.some(function (x) { return x && keyOf(x.text) === key; })) {
+      const cp = { text: it.text, done: false, moved: true };
+      if (it.sub) cp.sub = it.sub;
+      tgt.checklist.push(cp);
+      log.moved.push({ from: MIG1207B_FROM, to: MIG1207B_TO, text: it.text });
+    }
+  });
+  // ② 12/07 에서 걷어내기 — 교육학(미완료)·옛 DAY 05 통합 항목
+  from.checklist = from.checklist.filter(function (it) {
+    if (!it || !it.text) return false;
+    if (!it.done && chkSub(it) === 'edu') return false;             // ①에서 12/12로 옮겼다
+    if (!it.done && dropKeys[keyOf(it.text)]) {
+      log.removed.push({ date: MIG1207B_FROM, text: it.text, why: '새 일정 DAY 05 2건으로 대체' });
+      return false;
+    }
+    return true;
+  });
+  if (!Array.isArray(st.cleanupLog)) st.cleanupLog = [];
+  if (log.moved.length || log.removed.length) {
+    st.cleanupLog.unshift(log);
+    st.cleanupLog = st.cleanupLog.slice(0, 10);
+    touchDay(MIG1207B_FROM); touchDay(MIG1207B_TO);
+  }
+  save();
+  return log.moved.length + log.removed.length;
+}
 function autoRollover() {
   const today = kstToday();
   if (!st.days || typeof st.days !== 'object') st.days = {};
@@ -1312,6 +1373,7 @@ function checkDayChange() {
 applySchedule();
 ensureCardMeta();
 bootToday();
+migrate1207b();
 save();
 
 function save() { localStorage.setItem('math2028_phone_v2', JSON.stringify(st)); }
@@ -1602,7 +1664,18 @@ function goV(id, btn) {
   render();
 }
 // 모드별 과목 목표 시간(분) — 2026-12-04c: 모드 C를 전공20·수교15·교육10(총 45분)으로 조정
-function tgMin(m) { return m==='A'?{edu:45,medt:45,math:60}:m==='B'?{edu:180,medt:180,math:240}:m==='C'?{edu:10,medt:15,math:20}:{edu:0,medt:0,math:0}; }
+// 2026-12-07b: 2주차(2026-12-07~) 평일 1~1.5시간 집중형에 맞춰 목표 시간을 다시 잡는다.
+//   A 90분(전공 80 · 수교 5 · 교육 5) / B 360분(교육 150 · 수교 150 · 전공 60) / C 45분(전공 20 · 수교 15 · 교육 10).
+//   날짜를 함께 받아 2026-12-07 이전(1주차 기록)은 그때의 목표(150·600분)로 계산한다 → 주간 균형이 과거 기록과 어긋나지 않는다.
+const MODE_TIME_FROM = '2026-12-07';
+function tgMin(m, dateStr) {
+  const ds = dateStr || (typeof st === 'object' && st && st.curDate) || TODAY;
+  const v2 = ds >= MODE_TIME_FROM;
+  if (m === 'A') return v2 ? {edu:5,  medt:5,   math:80} : {edu:45,  medt:45,  math:60};
+  if (m === 'B') return v2 ? {edu:150,medt:150, math:60} : {edu:180, medt:180, math:240};
+  if (m === 'C') return {edu:10, medt:15, math:20};
+  return {edu:0, medt:0, math:0};
+}
 
 function setCardSub(sub) {
   st.cardSub = sub;
@@ -1890,7 +1963,7 @@ function render() {
   document.getElementById('orderNote').textContent = d.mode === 'REST'
     ? (d.order || '휴식일 — 학습 없음')
     : '순서: ' + (d.order || '전공수학 → 수학교육론 → 교육학');
-  const tg = tgMin(d.mode);
+  const tg = tgMin(d.mode, st.curDate);
 
   /* ── 상단: 전체 달성률 + 모드 원터치 전환 (2026-12-04c) ─────────────── */
   // 2026-12-06a: 다른 날짜로 이월된 항목(rolledOverTo)은 그날 진도에서 빼고 센다(중복 카운트 방지).
@@ -1900,7 +1973,7 @@ function render() {
   const doneN = liveList.filter(function (x) { return x.done; }).length;
   document.getElementById('rateTop').textContent = '달성률 ' + (liveList.length ? Math.round(doneN / liveList.length * 100) : 0) + '%';
   document.getElementById('modeBtns').innerHTML = MODE_DEFS.map(function (md) {
-    const mt = tgMin(md[0]);
+    const mt = tgMin(md[0], st.curDate);
     const tot = mt.edu + mt.medt + mt.math;
     return '<button class="mode-btn' + (d.mode === md[0] ? ' active' : '') + '" onclick="setMode(\'' + md[0] + '\')">' +
       '<span>' + md[1] + '</span>' +
@@ -2065,7 +2138,7 @@ function render() {
   renderBalance();
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 평일 1~1.5시간 집중형(전공수학+암기카드) / 주말 교육·수교 집중 2주차 재편성 · 평일(월~금)은 전공수학 핵심 진도·문제 + 교육학·수교론 암기카드 10분 복습만 두고 하루 2~3개 항목으로 슬림화(교육학·수교론 교재 정독·인출시험지는 주말로 이동) · 주말(토·일)은 교육학 2주차 교육심리학 + 수교론 2주차(브루너·딘즈·오수벨·가네·반힐레·프로이덴탈) 집중 + 평일 정수론 미완료·오답 보충 + 2주차 누적 평가 · 1주차 일정·기록(타이머·체크·타임테이블·회고·이월)과 기본 암기카드 40장(MEDT-014 국소적 반례 / 전면적 반례)의 ID·예정일·누적 평가 이력 유지';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 2주차 평일 1~1.5시간 집중형(전공수학+암기카드) / 주말 교육·수교 집중 · 모드 시간도 2주차 기준으로 연동(모드 A 90분: 전공 80·수교 5·교육 5 / 모드 B 360분: 교육 150·수교 150·전공 60 / 모드 C 45분) — 상단 계획·과목별 목표·주간 과목 균형이 같은 목표로 계산됩니다 · 평일(월~금)은 전공수학 핵심 진도·문제 + 교육학·수교론 암기카드 10분 복습만 두고 하루 2~3개 항목으로 슬림화(교육학·수교론 교재 정독·인출시험지는 주말로 이동) · 주말(토·일)은 교육학 2주차 교육심리학 + 수교론 2주차(브루너·딘즈·오수벨·가네·반힐레·프로이덴탈) 집중 + 평일 정수론 미완료·오답 보충 + 2주차 누적 평가 · 12/07에 섞여 있던 교육학 이월분은 12/12로, 옛 DAY 05 통합 항목은 DAY 05 2건으로 정리 · 1주차 일정·기록(타이머·체크·타임테이블·회고·이월)과 기본 암기카드 40장(MEDT-014 국소적 반례 / 전면적 반례)의 ID·예정일·누적 평가 이력 유지';
   renderSyncStatus();
 }
 
@@ -2083,7 +2156,7 @@ const SUBJECTS = [
   { k: 'medt', n: '수학교육론 (30%)', short: '수교론', cls: 's-medt' },
   { k: 'edu',  n: '교육학 (30%)',   short: '교육학', cls: 's-edu' }
 ];
-const MODE_DEFS = [['A', '모드 A', '150분'], ['B', '모드 B', '600분'], ['C', '모드 C', '45분'], ['REST', '휴식', '']];
+const MODE_DEFS = [['A', '모드 A', '90분'], ['B', '모드 B', '360분'], ['C', '모드 C', '45분'], ['REST', '휴식', '']];
 const MOOD_DEFS = [['good', '😊 좋음'], ['ok', '😐 보통'], ['tired', '😴 피곤']];
 const CHK_TAG = { math: '[전공수학] ', medt: '[수교론] ', edu: '[교육학] ' };
 
@@ -2284,7 +2357,7 @@ function renderBalance() {
       if (!day) return;
       daysOn += 1;
       act += (day.seconds && day.seconds[c.k]) || 0;
-      tgt += tgMin(day.mode)[c.k] * 60;
+      tgt += tgMin(day.mode, dt)[c.k] * 60;
     });
     if (daysOn > onDays) onDays = daysOn;
     const amRaw = act / 60;
@@ -2397,7 +2470,7 @@ function rCard(id,g){
   st.cShow=false; touchCard(id); save(); queueSync(); render();
 }
 function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_v2_${st.curDate}.json`; a.click(); }
-function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1206b(); autoRollover(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1207b(); migrate1206b(); autoRollover(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
 // 2026-12-06a: 앱을 열 때, 그리고 켜 둔 사이 날짜가 바뀜 때 미완료 학습을 오늘로 자동 이월한다.
 setInterval(checkDayChange, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDayChange(); });
