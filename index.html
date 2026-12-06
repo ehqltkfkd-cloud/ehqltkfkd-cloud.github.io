@@ -539,7 +539,14 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 //   2) 미완료 학습 자동 다음 날 이월(Auto-Rollover) — 앱을 열 때 이전 날짜의 미완료 항목을 오늘 같은 과목
 //      카드로 자동 이월(원래 날짜는 rolledOverTo, 이월 항목은 carriedFrom/origId 로 1회만).
 //   3) 진도 탭 [주간 / 월간] 구분 보기(주간 = 월~일 7일, 과목별 계획·일별 진도·완료/미완료·이월 상태).
-const SCHEDULE_VERSION = '2026-12-06a';
+// 2026-12-06b(2026-12-06 09:45 제미나이 요청 — 긴급 수정):
+//   1) 자동 이월 중복·오이월 근본 차단 — ① 매일 반복하는 '암기카드' 루틴 항목은 이월 제외,
+//      ② 어느 날짜에서든 같은/유사 항목을 이미 완료(done)했으면 다시 이월하지 않고 과거 항목에 정리 표시(closedReason),
+//      ③ 이월 중복 판정을 공백·기호·'이론/제출/풀이' 등 미세 표기까지 정규화해 비교, ④ 같은 주제는 가장 최근 날짜 1건만 이월.
+//   2) 지금까지(12/02~12/06) 쌓인 중복 이월 사본 1회 정리(migrate1206b) — 오늘 목록의 중복 사본은 삭제,
+//      지난 날짜 항목은 기록 보존을 위해 closedReason 표시만 남긴다(진도 계산에서 제외).
+//   3) 일정(SCHEDULE) 본문·카드 40장·타이머·타임테이블·회고·동기화는 2026-12-06a와 같다.
+const SCHEDULE_VERSION = '2026-12-06b';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -854,6 +861,7 @@ function applySchedule() {
     const oldList = Array.isArray(day.checklist) ? day.checklist : [];
     const doneByText = {};
     const rollByText = {};   // 2026-12-06a: 자동 이월 표시(rolledOverTo)도 일정 버전 교체에서 보존한다.
+    const closeByText = {};  // 2026-12-06b: 정리 표시(closedReason)도 보존한다.
     const extra = [];
     const freshTexts = {};
     const freshKeyMap = {};
@@ -866,6 +874,7 @@ function applySchedule() {
         const keyText = matchText || it.text;
         doneByText[keyText] = doneByText[keyText] || !!it.done;
         if (it.rolledOverTo) rollByText[keyText] = it.rolledOverTo;
+        if (it.closedReason) closeByText[keyText] = it.closedReason;
         // 체크리스트에서 문구가 완전히 사라진 항목이라도 이미 완료한 기록은 지우지 않고 목록 끝에 남긴다.
         if ((it.done || it.rolledOverTo) && !matchText) {
           const keep = Object.assign({}, it); keep.keep = true; extra.push(keep);
@@ -877,7 +886,7 @@ function applySchedule() {
         }
       }
     });
-    fresh.forEach(function(it) { if (doneByText[it.text]) it.done = true; if (rollByText[it.text]) it.rolledOverTo = rollByText[it.text]; });
+    fresh.forEach(function(it) { if (doneByText[it.text]) it.done = true; if (rollByText[it.text]) it.rolledOverTo = rollByText[it.text]; if (closeByText[it.text]) it.closedReason = closeByText[it.text]; });
     day.checklist = fresh.concat(extra);
     if (typeof isoNow === 'function') day.updatedAt = isoNow(); // 일정이 바뀌면 드라이브 사본에도 최신 진도로 반영
   });
@@ -927,10 +936,71 @@ function normTxt(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
 // 괄호 안 문제지 ID·번호를 지우고 비교해 '같은 학습 항목인지'를 판단한다(12/8·12/9 문제지 ID 추가 대응).
 function normSlug(t) { return normTxt(t).replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(); }
 function chkOrigId(ds, it) { return ds + '|' + normTxt(it && it.text); }
+/* 2026-12-06b: 자동 이월 중복·오이월 차단 (제미나이 2026-12-06 09:45 긴급 수정 요청)
+   ① 매일 반복하는 암기카드 루틴 항목은 그날 카드 탭에서 다시 나오므로 이월하지 않는다.
+   ② 어느 날짜에서든 같은/유사 항목을 이미 완료했다면 과거 날짜의 미완료 항목을 다시 이월하지 않고
+      그날 항목에 closedReason('done:날짜' / 'card-routine' / 'dup:날짜')만 남긴다(기록 보존·진도 제외).
+   ③ 문구 비교는 완전 일치뿐 아니라 공백·기호·조사·'이론/제출/풀이' 같은 미세 표기를 정규화해 같은 주제로 본다.
+   ④ 같은 주제가 여러 날짜에 미완료로 남아 있으면 가장 최근 날짜의 1건만 이월한다. */
+const CARD_ROUTINE_RE = /암기카드/;
+function isCardRoutine(t) { return CARD_ROUTINE_RE.test(String(t || '')); }
+function chkCore(t) { return normTxt(t).replace(/^\s*\[[^\]]*\]\s*/, ''); }
+function chkNumsOf(t) { return (normTxt(t).match(/\d+/g) || []).join(','); }
+function chkKeyOf(t) { return chkCore(t).replace(/\s+/g, '').toLowerCase(); }
+function chkLooseOf(t) {
+  let s = chkCore(t).toLowerCase();
+  s = s.replace(/\([^)]*\)/g, ' ');                             // 괄호 안 문제지 ID·쪽수·보충설명
+  s = s.replace(/[\[\]{}()<>·・,.:;\-–—~\/\\&+='"“”‘’]/g, ' ');  // 기호
+  s = s.replace(/(이론|제출|풀이|정리|작성|인출|학습지|교재|정독|복습|문제지|문항|워밍업|개념|및)/g, ' ');
+  return s.replace(/\s+/g, '');
+}
+// 같은 과목 안에서 같은 주제인가(완전 일치 · 공백/괄호 무시 일치 · 표기 정규화+숫자까지 일치)
+function sameChkTopic(a, b) {
+  if (!a || !b) return false;
+  if (chkSub(a) !== chkSub(b)) return false;
+  const ta = normTxt(a.text), tb = normTxt(b.text);
+  if (!ta || !tb) return false;
+  if (ta === tb || chkKeyOf(ta) === chkKeyOf(tb)) return true;
+  const la = chkLooseOf(ta), lb = chkLooseOf(tb);
+  return !!la && la === lb && chkNumsOf(ta) === chkNumsOf(tb);
+}
+// 같은/유사 항목을 이미 완료한 날짜(가장 이른 날짜) — 자기 자신은 제외
+function doneTwinDate(ds, it) {
+  const keys = Object.keys(st.days || {}).sort();
+  let found = null;
+  for (let i = 0; i < keys.length; i++) {
+    const d = keys[i], day = st.days[d];
+    if (!day || !Array.isArray(day.checklist)) continue;
+    for (let j = 0; j < day.checklist.length; j++) {
+      const x = day.checklist[j];
+      if (!x || !x.done || !x.text) continue;
+      if (d === ds && x === it) continue;
+      if (sameChkTopic(x, it)) { found = d; i = keys.length; break; }
+    }
+  }
+  return found;
+}
+// 진도에 살아 있는 항목(다른 날짜로 넘긴 항목·정리한 항목은 빼고 센다)
+function chkLive(it) { return !!it && !it.rolledOverTo && !it.closedReason; }
+// 체크리스트 배지 — 넘김/이월/정리 사유를 한 곳에서 만든다.
+function chkBadgeHtml(it) {
+  if (!it) return '';
+  if (it.rolledOverTo) return '<span class="bad-out">→ ' + mmddOf(it.rolledOverTo) + ' 이월</span>';
+  if (it.closedReason) {
+    const r = String(it.closedReason);
+    if (r.indexOf('done:') === 0) return '<span class="bad-out">' + mmddOf(r.slice(5)) + ' 완료</span>';
+    if (r === 'card-routine') return '<span class="bad-out">매일 카드</span>';
+    if (r.indexOf('dup:') === 0) return '<span class="bad-out">중복 정리</span>';
+    return '<span class="bad-out">정리</span>';
+  }
+  if (it.carriedFrom) return '<span class="bad-carry">이월 ' + mmddOf(it.carriedFrom) + '</span>';
+  return '';
+}
 function isCarryable(it, ds) {
   if (!it || !it.text) return false;
   if (it.done) return false;
   if (it.rolledOverTo) return false;
+  if (it.closedReason) return false;                         // 2026-12-06b: 정리(중복·완료·매일 카드)된 항목
   if (it.sched || it.carriedFrom || it.moved) return true;   // 일정 항목·이월 항목·직접 미룬 항목
   return isScheduledText(ds, it);                            // 예전 백업 복원처럼 sched 표시가 없어도 그날 일정 문구면 일정 항목
 }
@@ -963,10 +1033,11 @@ function autoRollover() {
   }
   const target = st.days[today];
   if (!Array.isArray(target.checklist)) target.checklist = [];
-  let moved = 0, absorbed = 0;
+  let moved = 0, absorbed = 0, cleared = 0;
   const fromDates = {};
   const touched = {};
-  past.forEach(function (ds) {
+  // 2026-12-06b: 최신 날짜 → 과거 날짜 순으로 훅어 같은 주제는 가장 최근 문구 1건만 이월한다.
+  past.slice().reverse().forEach(function (ds) {
     if (!rolloverEligible(ds)) return;
     const day = st.days[ds];
     if (!day || !Array.isArray(day.checklist)) return;
@@ -974,11 +1045,18 @@ function autoRollover() {
       if (!isCarryable(it, ds)) return;
       const origId = it.origId || chkOrigId(ds, it);
       const lineage = it.carriedFrom || ds;
+      // (1) 매일 반복하는 암기카드 루틴은 그날 카드 탭에서 다시 나오므로 이월하지 않는다(사용자가 직접 미룬 항목은 예외).
+      if (!it.moved && isCardRoutine(it.text)) { it.closedReason = 'card-routine'; cleared += 1; touched[ds] = true; return; }
+      // (2) 어느 날짜에서든 같은/유사 항목을 이미 완료했다면 과거의 미완료 항목을 다시 이월하지 않는다.
+      if (!it.moved) {
+        const doneOn = doneTwinDate(ds, it);
+        if (doneOn) { it.closedReason = 'done:' + doneOn; cleared += 1; touched[ds] = true; return; }
+      }
       const carried = target.checklist.filter(function (x) { return x && x.origId === origId; })[0];
-      if (carried) { it.rolledOverTo = today; moved += 1; touched[ds] = true; return; }   // 이미 이월됨
-      // 같은 문구가 오늘 목록에 이미 있으면(오늘 일정의 같은 항목·다른 날 중복 이월) 새로 만들지 않고 흡수한다.
+      if (carried) { it.rolledOverTo = today; moved += 1; touched[ds] = true; return; }   // 이미 이월됨(멱등)
+      // (3) 오늘 목록에 같거나 상위 대체되는 항목이 있으면 새로 만들지 않고 흡수(중복 생성 차단).
       const twin = target.checklist.filter(function (x) {
-        return x && !x.rolledOverTo && normTxt(x.text) === normTxt(it.text);
+        return chkLive(x) && sameChkTopic(x, it);
       })[0];
       if (twin) {
         if (twin.carriedFrom && twin.carriedFrom > lineage) twin.carriedFrom = lineage;   // 배지는 더 이른 날짜
@@ -993,14 +1071,162 @@ function autoRollover() {
       fromDates[lineage] = true;
     });
   });
-  if (!moved && !absorbed) return 0;
-  st.rolloverLog.unshift({ date: today, at: isoNow(), moved: moved, absorbed: absorbed, from: Object.keys(fromDates).sort() });
+  if (!moved && !absorbed && !cleared) return 0;
+  st.rolloverLog.unshift({ date: today, at: isoNow(), moved: moved, absorbed: absorbed, cleared: cleared, from: Object.keys(fromDates).sort() });
   st.rolloverLog = st.rolloverLog.slice(0, 30);
   touchDay(today);
   Object.keys(touched).forEach(touchDay);
   save();
   queueSync();
   return moved + absorbed;
+}
+/* ── 2026-12-06b: 지금까지(12/02~12/06) 쌓인 중복 이월 1회 정리 (제미나이 09:45 요청) ──────
+   · 오늘 목록의 중복 이월 사본은 걷어낸다(자동 이월이 만든 사본이고 미완료 단계라 사용자 기록이 아니다).
+   · 지난 날짜 항목은 지우지 않고 closedReason 만 남긴다 → 완료·타이머 기록은 그대로, 진도 계산에서만 빠진다.
+   · st.mig1206b 에 적용 날짜를 저장해 한 번만 돈다(이후 이월부터는 autoRollover 규칙이 막는다). */
+const OBSOLETE_1206B = [
+  // [중복 1] 12/02 구 문구 → 12/03 '피아제 인지발달이론 ...' 1건만 유지
+  { re: /^\[수교론\] 피아제 인지발달 교재 5~6쪽 & 카드$/, kept: '2026-12-03' },
+  // [중복 2] 12/03 통합 문구 → 12/04 에서 'DAY 02 합동식'(완료)·'역대입 보완 2문항 풀이'로 나뉜 구버전
+  { re: /^\[전공수학\] DAY 01 역대입 보완 2문항 워밍업 \+ DAY 02 정수론 합동식 학습지 제출$/, kept: '2026-12-04' }
+];
+function obsolete1206b(text) {
+  const t = normTxt(text);
+  for (let i = 0; i < OBSOLETE_1206B.length; i++) if (OBSOLETE_1206B[i].re.test(t)) return OBSOLETE_1206B[i];
+  return null;
+}
+// 그 날짜 이전 어느 날짜에 같은 주제 항목이 있었는지(날짜 오름차순)
+function pastTopicDates(ds, it) {
+  const out = [];
+  Object.keys(st.days || {}).sort().forEach(function (d) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d >= ds) return;
+    const day = st.days[d];
+    if (!day || !Array.isArray(day.checklist)) return;
+    if (day.checklist.some(function (x) { return x && x.text && sameChkTopic(x, it); })) out.push(d);
+  });
+  return out;
+}
+// 오늘 목록의 '자동 이월 사본'인가 — carriedFrom 이 없어도(드라이브에서는 필드가 버려져 있음) 문구로 알아본다.
+function isTodayCopy(it, today) {
+  if (!it || !it.text || it.done || it.moved) return false;
+  if (it.carriedFrom) return true;                       // 명시적 이월 사본
+  const sch = SCHEDULE[today];
+  if (sch && sch.checklist.some(function (t) { return normTxt(t) === normTxt(it.text) || normSlug(t) === normSlug(it.text); })) return false;   // 오늘 일정 항목
+  if (it.sched) return false;                            // 일정 표시가 붙은 항목
+  return pastTopicDates(today, it).length > 0;           // 과거 날짜에 같은 주제가 있으면 이월 사본
+}
+function copySourceOf(it, today) {
+  if (it && it.carriedFrom) return it.carriedFrom;
+  const ds = pastTopicDates(today, it);
+  return ds.length ? ds[ds.length - 1] : '';
+}
+function migrate1206b() {
+  if (st.mig1206b) return 0;
+  const today = kstToday();
+  if (!st.days || typeof st.days !== 'object') st.days = {};
+  let removed = 0, closed = 0;
+  const log = { at: isoNow(), version: SCHEDULE_VERSION, removed: [], closed: [] };
+
+  // 1) 오늘 목록: 자동 이월이 만들어 둔 중복 사본 정리(완료한 항목은 절대 건드리지 않는다)
+  const day = st.days[today];
+  if (day && Array.isArray(day.checklist)) {
+    const base = day.checklist.filter(function (x) { return x && x.text && !isTodayCopy(x, today); });
+    const drop = {};
+    day.checklist.forEach(function (x, i) {
+      if (!isTodayCopy(x, today)) return;
+      const ob = obsolete1206b(x.text);
+      if (ob) { drop[i] = '구버전 문구 사본(' + ob.kept + ' 1건 유지)'; return; }
+      if (isCardRoutine(x.text)) { drop[i] = '매일 암기카드 루틴(카드 탭에서 제공)'; return; }
+      const doneOn = doneTwinDate(today, x);
+      if (doneOn) { drop[i] = doneOn + ' 완료한 항목'; return; }
+      if (base.some(function (b) { return sameChkTopic(b, x); })) { drop[i] = '오늘 일정과 같은 주제'; return; }
+    });
+    // 남은 사본끼리 같은 주제면 시작 날짜가 가장 최근인 1건만 남긴다.
+    day.checklist.forEach(function (x, i) {
+      if (!isTodayCopy(x, today) || drop[i]) return;
+      let best = i;
+      day.checklist.forEach(function (y, j) {
+        if (j === i || !isTodayCopy(y, today) || drop[j]) return;
+        if (!sameChkTopic(y, x)) return;
+        const a = copySourceOf(y, today), b = copySourceOf(day.checklist[best], today);
+        if (a > b || (a === b && String(y.text).length > String(day.checklist[best].text).length)) best = j;
+      });
+      if (best !== i) drop[i] = '같은 주제 중복 사본(' + copySourceOf(day.checklist[best], today) + ' 유지)';
+    });
+    if (Object.keys(drop).length) {
+      day.checklist = day.checklist.filter(function (x, i) {
+        if (!drop[i]) return true;
+        log.removed.push({ date: today, text: x.text, why: drop[i] });
+        return false;
+      });
+      removed = log.removed.length;
+    }
+    // 1-c) 드라이브 사본에서 버려졌던 이월 표시를 문구로 되살린다(다음 날 이월이 끊기지 않게).
+    log.repaired = [];
+    day.checklist.forEach(function (x) {
+      if (!isTodayCopy(x, today) || x.carriedFrom) return;
+      const src = copySourceOf(x, today);
+      if (!src) return;
+      x.carriedFrom = src;
+      if (!x.origId) x.origId = chkOrigId(src, x);
+      if (!x.sub) { const sb = chkSub(x); if (sb !== 'etc') x.sub = sb; }
+      log.repaired.push({ text: x.text, carriedFrom: src });
+    });
+  }
+
+  // 2) 지난 날짜: 다시 이월되지 않도록 정리 표시만 남긴다(항목·완료 기록은 보존)
+  const past = Object.keys(st.days).filter(function (d) {
+    return /^\d{4}-\d{2}-\d{2}$/.test(d) && d < today;
+  }).sort();
+  past.forEach(function (ds) {
+    const d = st.days[ds];
+    if (!d || !Array.isArray(d.checklist)) return;
+    d.checklist.forEach(function (x) {
+      if (!x || !x.text || x.done || x.closedReason || x.moved) return;
+      const ob = obsolete1206b(x.text);
+      if (ob) { x.closedReason = 'dup:' + ob.kept; }
+      else if (isCardRoutine(x.text)) { x.closedReason = 'card-routine'; }
+      else {
+        const doneOn = doneTwinDate(ds, x);
+        if (!doneOn) return;
+        x.closedReason = 'done:' + doneOn;
+      }
+      if (x.rolledOverTo) delete x.rolledOverTo;   // 사본을 걷어냈으니 '→ 이월' 표시도 의미가 없다
+      closed += 1;
+      log.closed.push({ date: ds, text: x.text, why: x.closedReason });
+    });
+  });
+
+  // 3) 같은 주제가 지난 여러 날짜에 미완료로 남아 있으면 가장 최근 날짜 1건만 이월 대상으로 남긴다.
+  const pool = [];
+  past.forEach(function (ds) {
+    const d = st.days[ds];
+    if (!d || !Array.isArray(d.checklist)) return;
+    d.checklist.forEach(function (x) { if (x && x.text && !x.done && !x.closedReason && !x.moved) pool.push({ ds: ds, it: x }); });
+  });
+  pool.forEach(function (o) {
+    if (o.it.closedReason) return;
+    for (let j = 0; j < pool.length; j++) {
+      const p = pool[j];
+      if (p.it.closedReason || p.ds === o.ds || p.ds <= o.ds) continue;   // 더 늦은 날짜에만 진다
+      if (!sameChkTopic(p.it, o.it)) continue;
+      o.it.closedReason = 'dup:' + p.ds;
+      if (o.it.rolledOverTo) delete o.it.rolledOverTo;
+      closed += 1;
+      log.closed.push({ date: o.ds, text: o.it.text, why: o.it.closedReason });
+      break;
+    }
+  });
+
+  st.mig1206b = today;
+  if (!Array.isArray(st.cleanupLog)) st.cleanupLog = [];
+  if (removed || closed) {
+    st.cleanupLog.unshift(log);
+    st.cleanupLog = st.cleanupLog.slice(0, 10);
+    touchDay(today);
+  }
+  save();
+  return removed + closed;
 }
 // 앱을 켜 둔 채 날짜가 바뀌었을 때(자정 넘김·백그라운드 복귀) 오늘 화면을 새 날짜로 맞추고 이월한다.
 function checkDayChange() {
@@ -1102,6 +1328,7 @@ function buildSyncPayload() {
         if (c.carriedFrom) o.carriedFrom = c.carriedFrom;
         if (c.origId) o.origId = c.origId;
         if (c.rolledOverTo) o.rolledOverTo = c.rolledOverTo;
+        if (c.closedReason) o.closedReason = c.closedReason;   // 2026-12-06b: 중복·완료 정리 표시
         return o;
       }),
       // 2026-12-04c: 10분 타임테이블 색칠·컨디션·한 줄 회고도 드라이브 사본에 함께 남긴다.
@@ -1436,12 +1663,14 @@ function progItemsOf(ds) {
     .filter(function (o) { return o.it && o.it.text; });
 }
 function progStat(list) {
-  const eff = list.filter(function (o) { return !o.it.rolledOverTo; });
+  // 2026-12-06b: 다른 날짜로 넘긴 항목·정리(중복·완료·매일 카드)한 항목은 그날 진도에서 빼고 센다.
+  const eff = list.filter(function (o) { return chkLive(o.it); });
   return {
     total: eff.length,
     done: eff.filter(function (o) { return !!o.it.done; }).length,
     carried: eff.filter(function (o) { return !!o.it.carriedFrom; }).length,
-    rolledOut: list.filter(function (o) { return !!o.it.rolledOverTo; }).length
+    rolledOut: list.filter(function (o) { return !!o.it.rolledOverTo; }).length,
+    closed: list.filter(function (o) { return !o.it.rolledOverTo && !!o.it.closedReason; }).length
   };
 }
 function setProgView(v) { st.progView = (v === 'MONTH') ? 'MONTH' : 'WEEK'; save(); render(); }
@@ -1466,7 +1695,7 @@ function toggleChkAt(ds, i) {
   const day = st.days && st.days[ds];
   if (!day || !Array.isArray(day.checklist)) return;
   const c = day.checklist[i];
-  if (!c || c.rolledOverTo) return;
+  if (!chkLive(c)) return;
   c.done = !c.done;
   save(); touchDay(ds); queueSync(); render();
 }
@@ -1498,7 +1727,8 @@ function renderProgWeek(today) {
     return '<div class="wk-sum"><div class="wk-sum-top">' +
       '<span><span class="' + c.c + '" style="display:inline-block;margin-right:6px;"><i class="sub-dot"></i></span>' + c.n + '</span>' +
       '<span class="wk-sum-num">완료 ' + s.done + '/' + s.total + ' · ' + pct + '%' +
-        (s.carried ? ' · 이월 ' + s.carried : '') + (s.rolledOut ? ' · 넘김 ' + s.rolledOut : '') + '</span></div>' +
+        (s.carried ? ' · 이월 ' + s.carried : '') + (s.rolledOut ? ' · 넘김 ' + s.rolledOut : '') +
+        (s.closed ? ' · 정리 ' + s.closed : '') + '</span></div>' +
       '<div class="bal-track" style="margin-top:6px;"><div class="bal-fill" style="width:' + (pct > 0 ? Math.max(2, pct) : 0) +
         '%;background:' + c.f + ';border:1px solid ' + c.b + ';"></div></div></div>';
   }).join('');
@@ -1519,13 +1749,12 @@ function renderProgWeek(today) {
     }).join('');
     const rowsHtml = items.length ? items.map(function (o) {
       const it = o.it;
-      const rolled = !!it.rolledOverTo;
-      const badge = rolled ? '<span class="bad-out">→ ' + mmddOf(it.rolledOverTo) + ' 이월</span>'
-        : (it.carriedFrom ? '<span class="bad-carry">이월 ' + mmddOf(it.carriedFrom) + '</span>' : '');
+      const rolled = !chkLive(it);
+      const badge = chkBadgeHtml(it);
       return '<div class="wk-item' + (it.done ? ' done' : '') + (rolled ? ' rolled' : '') + '">' +
         '<span class="' + (o.sub === 'etc' ? '' : o.sub === 'math' ? 's-math' : o.sub === 'medt' ? 's-medt' : 's-edu') + '"><i class="sub-dot"></i></span>' +
         '<span class="wk-tx">' + escHtml(chkLabel(it)) + badge + '</span>' +
-        (rolled ? '<span style="font-size:11px;color:var(--muted);font-weight:800;">이월됨</span>'
+        (rolled ? '<span style="font-size:11px;color:var(--muted);font-weight:800;">' + (it.closedReason ? '정리됨' : '이월됨') + '</span>'
           : '<input type="checkbox" ' + (it.done ? 'checked' : '') + ' style="width:20px;height:20px;" onchange="toggleChkAt(\'' + ds + '\',' + o.i + ')" />') +
         '</div>';
     }).join('') : '<div class="sub-chk-empty">이 날짜에 체크리스트가 없습니다.</div>';
@@ -1536,9 +1765,10 @@ function renderProgWeek(today) {
       '<div class="wk-day-hd" onclick="toggleWk(\'' + ds + '\')">' +
         '<span class="wkh-date">' + mmddOf(ds) + '<span class="wkh-dow">' + WD[idx] + (ds === today ? ' · 오늘' : '') + '</span>' +
           (day.mode ? '<span class="wkh-mode ' + day.mode + '">' + (day.mode === 'REST' ? '휴식' : day.mode) + '</span>' : '') + '</span>' +
-        '<span class="wkh-pct">' + (s.total ? s.done + '/' + s.total + ' · ' + pct + '%' : (s.rolledOut ? '이월됨 ' + s.rolledOut : '계획 없음')) +
+        '<span class="wkh-pct">' + (s.total ? s.done + '/' + s.total + ' · ' + pct + '%' : (s.rolledOut ? '이월됨 ' + s.rolledOut : (s.closed ? '정리됨 ' + s.closed : '계획 없음'))) +
           (s.carried ? ' <span class="bad-carry">이월 ' + s.carried + '</span>' : '') +
-          (s.rolledOut ? ' <span class="bad-out">넘김 ' + s.rolledOut + '</span>' : '') + ' ' + (open ? '▲' : '▼') + '</span>' +
+          (s.rolledOut ? ' <span class="bad-out">넘김 ' + s.rolledOut + '</span>' : '') +
+          (s.closed ? ' <span class="bad-out">정리 ' + s.closed + '</span>' : '') + ' ' + (open ? '▲' : '▼') + '</span>' +
       '</div>' +
       '<div class="wk-parts">' + (parts || (s.rolledOut ? '<span class="wk-part">다음 날짜로 넘김</span>' : '<span class="wk-part">기록 없음</span>')) + '</div>' +
       (open ? '<div class="wk-items">' + rowsHtml + plan + '</div>' : '') +
@@ -1587,14 +1817,16 @@ function renderProgMonth(today) {
     if (!cs.total) return '';
     return '<span class="wk-part ' + c.c + '"><i class="sub-dot"></i>' + c.short + ' ' + cs.done + '/' + cs.total + '</span>';
   }).join(' ');
-  const carried = items.filter(function (o) { return !!o.it.carriedFrom && !o.it.rolledOverTo; });
+  const carried = items.filter(function (o) { return !!o.it.carriedFrom && chkLive(o.it); });
   const rolledOut = items.filter(function (o) { return !!o.it.rolledOverTo; });
+  const closed = items.filter(function (o) { return !o.it.rolledOverTo && !!o.it.closedReason; });
   body.innerHTML = '<div class="pm-detail"><b>' + sel + '</b> · ' + (day.mode === 'REST' ? '휴식' : '모드 ' + day.mode) +
     ' · 달성률 ' + (s.total ? Math.round(s.done / s.total * 100) : 0) + '% (' + s.done + '/' + s.total + ')<br/>' +
     '<span style="font-size:12.5px;color:var(--muted);">교 ' + escHtml((day.topics || {}).edu || '-') + '<br/>수 ' + escHtml((day.topics || {}).medt || '-') + '<br/>전 ' + escHtml((day.topics || {}).math || '-') + '</span>' +
     (per ? '<div style="margin-top:8px;display:flex;gap:5px;flex-wrap:wrap;">' + per + '</div>' : '') +
     (carried.length ? '<div class="tt-note">이월 들어옴 ' + carried.length + '건 (' + carried.map(function (o) { return mmddOf(o.it.carriedFrom); }).join(', ') + ')</div>' : '') +
     (rolledOut.length ? '<div class="tt-note">다음 날짜로 넘김 ' + rolledOut.length + '건 (' + rolledOut.map(function (o) { return mmddOf(o.it.rolledOverTo); }).join(', ') + ')</div>' : '') +
+    (closed.length ? '<div class="tt-note">중복·완료 정리 ' + closed.length + '건 (' + closed.map(function (o) { return escHtml(chkLabel(o.it)); }).join(' / ') + ')</div>' : '') +
     '<button class="m-btn" style="display:inline-flex;width:auto;padding:5px 10px;margin-top:8px;" onclick="st.curDate=\'' + sel + '\';save();goV(\'today\',document.querySelector(\'.bottom-nav button\'));">이 날 화면 열기</button></div>';
 }
 
@@ -1610,8 +1842,9 @@ function render() {
 
   /* ── 상단: 전체 달성률 + 모드 원터치 전환 (2026-12-04c) ─────────────── */
   // 2026-12-06a: 다른 날짜로 이월된 항목(rolledOverTo)은 그날 진도에서 빼고 센다(중복 카운트 방지).
+  // 2026-12-06b: 중복·완료로 정리한 항목(closedReason)도 같은 방식으로 뺀다.
   const list = d.checklist || [];
-  const liveList = list.filter(function (x) { return x && !x.rolledOverTo; });
+  const liveList = list.filter(function (x) { return chkLive(x); });
   const doneN = liveList.filter(function (x) { return x.done; }).length;
   document.getElementById('rateTop').textContent = '달성률 ' + (liveList.length ? Math.round(doneN / liveList.length * 100) : 0) + '%';
   document.getElementById('modeBtns').innerHTML = MODE_DEFS.map(function (md) {
@@ -1646,12 +1879,11 @@ function render() {
     const cN = rows.filter(function (o) { return o.c.carriedFrom && !o.c.done; }).length;
     const rowsHtml = rows.length ? rows.map(function (o) {
       const c = o.c;
-      const rolled = !!c.rolledOverTo;
-      const badge = rolled ? '<span class="bad-out">→ ' + mmddOf(c.rolledOverTo) + ' 이월</span>'
-        : (c.carriedFrom ? '<span class="bad-carry">이월 ' + mmddOf(c.carriedFrom) + '</span>' : '');
-      return '<div class="chk-row ' + (c.done ? 'done' : '') + (rolled ? ' rolled' : '') + '">' +
-        '<label style="display:flex;gap:8px;align-items:center;flex:1;"><input type="checkbox" ' + (c.done ? 'checked' : '') + (rolled ? ' disabled' : '') + ' onchange="toggleChk(' + o.i + ')"/><span>' + escHtml(chkLabel(c)) + badge + '</span></label>' +
-        (!c.done && !rolled ? '<button class="mv-btn" onclick="askPostpone(' + o.i + ')" aria-label="미루기">→</button>' : '') +
+      const stuck = !chkLive(c);            // 넘김·정리는 읽기 전용
+      const badge = chkBadgeHtml(c);
+      return '<div class="chk-row ' + (c.done ? 'done' : '') + (stuck ? ' rolled' : '') + '">' +
+        '<label style="display:flex;gap:8px;align-items:center;flex:1;"><input type="checkbox" ' + (c.done ? 'checked' : '') + (stuck ? ' disabled' : '') + ' onchange="toggleChk(' + o.i + ')"/><span>' + escHtml(chkLabel(c)) + badge + '</span></label>' +
+        (!c.done && !stuck ? '<button class="mv-btn" onclick="askPostpone(' + o.i + ')" aria-label="미루기">→</button>' : '') +
         '</div>';
     }).join('') : '<div class="sub-chk-empty">이 과목 체크리스트가 없습니다.</div>';
     return '<div class="sub-item ' + s.cls + '">' +
@@ -1672,12 +1904,11 @@ function render() {
     etcBox.classList.remove('hidden');
     document.getElementById('etcItems').innerHTML = etc.map(function (o) {
       const c = o.c;
-      const rolled = !!c.rolledOverTo;
-      const badge = rolled ? '<span class="bad-out">→ ' + mmddOf(c.rolledOverTo) + ' 이월</span>'
-        : (c.carriedFrom ? '<span class="bad-carry">이월 ' + mmddOf(c.carriedFrom) + '</span>' : '');
-      return '<div class="chk-row ' + (c.done ? 'done' : '') + (rolled ? ' rolled' : '') + '">' +
-        '<label style="display:flex;gap:10px;align-items:center;flex:1;"><input type="checkbox" ' + (c.done ? 'checked' : '') + (rolled ? ' disabled' : '') + ' onchange="toggleChk(' + o.i + ')"/><span>' + escHtml(chkLabel(c)) + badge + '</span></label>' +
-        (!c.done && !rolled ? '<button class="mv-btn" onclick="askPostpone(' + o.i + ')" aria-label="미루기">→</button>' : '') +
+      const stuck = !chkLive(c);
+      const badge = chkBadgeHtml(c);
+      return '<div class="chk-row ' + (c.done ? 'done' : '') + (stuck ? ' rolled' : '') + '">' +
+        '<label style="display:flex;gap:10px;align-items:center;flex:1;"><input type="checkbox" ' + (c.done ? 'checked' : '') + (stuck ? ' disabled' : '') + ' onchange="toggleChk(' + o.i + ')"/><span>' + escHtml(chkLabel(c)) + badge + '</span></label>' +
+        (!c.done && !stuck ? '<button class="mv-btn" onclick="askPostpone(' + o.i + ')" aria-label="미루기">→</button>' : '') +
         '</div>';
     }).join('');
   } else {
@@ -1782,12 +2013,12 @@ function render() {
   renderBalance();
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 미완료 학습 자동 다음 날 이월(평일→다음 날, 주말 모드 B에서 소화, 일요일까지 못 끝낸 항목은 다음 주 월요일로) · 진도 탭 [주간/월간] 보기 신설 · 12/8 DAY 04(20261206-MATH-D04-01~05)·12/9 DAY 05(20261206-MATH-D05-01~05) 문제지 ID 반영 · 기본 암기카드 40장(단답형)의 ID·예정일·누적 평가 이력과 타이머·체크리스트·타임테이블·회고·드라이브 동기화 유지';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 자동 이월 중복 차단(매일 암기카드 루틴 이월 제외 · 다른 날짜에서 완료한 항목 재이월 금지 · 문구가 미세하게 달라도 같은 주제면 1건만) · 12/02~12/06 쌓인 중복 이월 1회 정리 · 미완료 학습 자동 다음 날 이월(평일→다음 날, 주말 모드 B, 일요일까지 못 끝낸 항목은 다음 주 월요일로) · 진도 탭 [주간/월간] 보기 · 12/8 DAY 04(20261206-MATH-D04-01~05)·12/9 DAY 05(20261206-MATH-D05-01~05) 문제지 ID · 기본 암기카드 40장(단답형)의 ID·예정일·누적 평가 이력과 타이머·체크리스트·타임테이블·회고·드라이브 동기화 유지';
   renderSyncStatus();
 }
 
 function setMode(m){ if(!st.days[st.curDate]) st.days[st.curDate]=newDayObj(m); st.days[st.curDate].mode=m; save(); touchDay(st.curDate); queueSync(); render(); }
-function toggleChk(i){ const c=st.days[st.curDate].checklist[i]; if(!c)return; c.done=!c.done; save(); touchDay(st.curDate); queueSync(); render(); }
+function toggleChk(i){ const c=st.days[st.curDate].checklist[i]; if(!c||!chkLive(c))return; c.done=!c.done; save(); touchDay(st.curDate); queueSync(); render(); }
 
 /* ══ 2026-12-04c 편의 기능 ══════════════════════════════════════════════
    1) 과목 카드 안 체크리스트(과목 태그/sub 로 분류)와 미루기 버튼
@@ -2114,10 +2345,12 @@ function rCard(id,g){
   st.cShow=false; touchCard(id); save(); queueSync(); render();
 }
 function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_v2_${st.curDate}.json`; a.click(); }
-function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; adoptHistory = true; applySchedule(); bootToday(); autoRollover(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; adoptHistory = true; applySchedule(); bootToday(); migrate1206b(); autoRollover(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
 // 2026-12-06a: 앱을 열 때, 그리고 켜 둔 사이 날짜가 바뀜 때 미완료 학습을 오늘로 자동 이월한다.
 setInterval(checkDayChange, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDayChange(); });
+// 2026-12-06b: ① 쌓인 중복 이월 1회 정리 → ② 새 규칙으로 자동 이월(순서를 바꾸면 정리 전 사본이 먼저 눈에 보인다)
+migrate1206b();
 autoRollover();
 render();
 initSync();

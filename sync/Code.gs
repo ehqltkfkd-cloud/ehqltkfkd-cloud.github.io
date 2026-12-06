@@ -3,11 +3,13 @@
  * 계정: ehqltkfkd@gmail.com
  * 저장 파일: 04. 통합 학습기록 / planner_sync_state.json  (폴더 ID 115iKq0aEgl03lGQCH9DTLEixffKE9C9W)
  *
- * doGet?token=...            : 최신 상태 JSON 반환
+ * doGet?token=...            : 최신 상태 JSON 반환 (apiVersion 으로 배포 버전 확인 가능)
  * doPost (text/plain 본문)   : { token, device, payload } 를 기존 기록과 안전하게 병합 저장
  *   - 병합은 덧셈·최댓값·완료보존 방식만 사용하며, 어떤 경우에도 폰 기록을 지우지 않는다.
+ *   - 2026-12-06b: rolledOverTo·carriedFrom·origId·closedReason(중복·완료 정리 표시)을 버리지 않고 보존한다.
  */
 var API_SECRET = '679eb543b6a807e1dd748e22cfee2dd0acee0e05cb844ff2';
+var API_VERSION = '2026-12-06b';
 var FOLDER_ID = '115iKq0aEgl03lGQCH9DTLEixffKE9C9W';
 var FILE_NAME = 'planner_sync_state.json';
 var SCHEMA_VERSION = 1;
@@ -25,13 +27,13 @@ function doGet(e) {
     var state = readState_();
     if (p.ping === '1') {
       return out_({
-        ok: true, pong: nowIso_(),
+        ok: true, pong: nowIso_(), apiVersion: API_VERSION,
         updatedAt: state.updatedAt || null,
         days: Object.keys(state.days || {}).length,
         cards: (state.cards || []).length
       });
     }
-    return out_({ ok: true, state: state });
+    return out_({ ok: true, apiVersion: API_VERSION, state: state });
   } finally {
     lock.releaseLock();
   }
@@ -222,11 +224,13 @@ function finishDay_(day) {
   day.totalSeconds = num_(s.edu) + num_(s.medt) + num_(s.math);
   var list = Array.isArray(day.checklist) ? day.checklist : [];
   // 2026-12-06a: 다른 날짜로 이월한 항목(rolledOverTo)은 그날 진도에서 빼고 센다(중복 카운트 방지).
-  var live = list.filter(function (c) { return c && !c.rolledOverTo; });
+  // 2026-12-06b: 중복·완료·매일 카드 루틴으로 정리한 항목(closedReason)도 같은 방식으로 뺀다.
+  var live = list.filter(function (c) { return c && !c.rolledOverTo && !c.closedReason; });
   day.checklistTotal = live.length;
   day.checklistDone = live.filter(function (c) { return c && c.done; }).length;
   day.checklistCarriedIn = live.filter(function (c) { return c && c.carriedFrom; }).length;
   day.checklistRolledOut = list.filter(function (c) { return c && c.rolledOverTo; }).length;
+  day.checklistClosed = list.filter(function (c) { return c && !c.rolledOverTo && !!c.closedReason; }).length;
 }
 
 // 10분 타임테이블 색칠: "HH_M" 키에 math/medt/edu 색만 허용한다.
@@ -269,6 +273,7 @@ function appendChkMeta_(dst, src) {
   if (!dst.carriedFrom && src.carriedFrom) dst.carriedFrom = String(src.carriedFrom);
   if (!dst.origId && src.origId) dst.origId = String(src.origId);
   if (!dst.rolledOverTo && src.rolledOverTo) dst.rolledOverTo = String(src.rolledOverTo);
+  if (!dst.closedReason && src.closedReason) dst.closedReason = String(src.closedReason);  // 2026-12-06b: 정리 표시 보존
   return dst;
 }
 
