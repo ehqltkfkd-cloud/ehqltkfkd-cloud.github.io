@@ -587,7 +587,16 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 //   2) 12/08 밤에 켠 타이머가 자정을 넘기며 12/09에 잘못 쌓인 기록(math 51분·10분칸 120개)을 1회 정정(applyDataFix20261209):
 //      12/09만 현주님이 알려준 실제 학습(18:30~20:47 전공수학 + 암기카드 = 137분)으로 다시 쓰고, 12/08 기록은 손대지 않는다.
 //   3) 09a에서 추가한 '지난 날짜 체크리스트 보존 가드'(applySchedule)는 그대로 유지한다.
-const SCHEDULE_VERSION = '2026-12-09b';
+// 2026-12-10a(2026-12-10 21:00 현주님 — "오늘 공부 양이 많더라. DAY 06에서 1단원 밖에 못했어.
+//   공부내용의 난이도와 시간을 판단해서 양을 조절해줘. 오늘은 그만 할께."):
+//   1) DAY 06(위수와 원시근, 5단원 9쪽)을 하루에 다 소화하려던 12/10 계획이 과했다 — 오늘은 1단원까지 한 것으로 보고,
+//      12/10 일정을 'DAY 06 1단원(위수의 정의와 기본 성질) 정독' 1건으로 현실화한다.
+//   2) 12/11(금)은 DAY 07로 넘어가지 않고 DAY 06 2·3단원 + 문제지 2~3문항까지만, 12/12(토)는 DAY 06 4·5단원 마무리와 남은 문항,
+//      12/13(일) 누적 점검 범위를 '정수론 DAY 01~06'으로 맞춘다. DAY 07(이차잉여·르장드르)은 다음 주 월요일(12/14)로 순연.
+//   3) 오늘(12/10) 1단원 완료 상태는 1회 정정 플래그(applyDataFix20261210)로 체크만 세운다 — 학습 초·타임테이블은 건드리지 않고,
+//      12/08·12/09 기록과 지난 날짜 보존 가드, 카드 40장 이력, 모드·과목별 목표 시간(MODE_DEFS·tgMin)은 그대로 둔다.
+//   4) 이후 평일 분량 규칙: 교재 1~2소단원(4~5쪽) + 문제지 2~3문항을 넘기지 않는다.
+const SCHEDULE_VERSION = '2026-12-10a';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -735,29 +744,28 @@ const SCHEDULE = {
   },
   '2026-12-10': {
     mode: 'A',
-    order: '1순위 전공수학(DAY 06 위수·원시근) → 2순위 암기카드 10분',
+    order: '1순위 전공수학(DAY 06 1단원 위수 정의·성질) — 오늘 완료분',
     topics: {
       edu: '암기카드 10분 복습',
       medt: '암기카드 10분 복습',
-      math: 'DAY 06 위수(Order)·원시근(Primitive Root)'
+      math: 'DAY 06 1단원(위수의 정의와 기본 성질)'
     },
     checklist: [
-      '[전공수학] DAY 06 위수·원시근 교재 정독',
-      '[전공수학] DAY 06 핵심 문제 풀이',
-      '[암기카드] 교육학·수교론 카드 탭 10분 복습'
+      '[전공수학] DAY 06 1단원(위수의 정의와 기본 성질) 정독'
     ]
   },
   '2026-12-11': {
     mode: 'A',
-    order: '1순위 전공수학(DAY 07 이차잉여·르장드르) → 2순위 암기카드 10분',
+    order: '1순위 전공수학(DAY 06 2·3단원 + 핵심 2~3문항) → 2순위 암기카드 10분',
     topics: {
       edu: '암기카드 10분 복습',
       medt: '암기카드 10분 복습',
-      math: 'DAY 07 이차잉여·르장드르 기호·상호법칙'
+      math: 'DAY 06 2·3단원(위수 계산·기약잉여계·원시근 존재 조건)'
     },
     checklist: [
-      '[전공수학] DAY 07 이차잉여·르장드르 기호 교재 정독',
-      '[전공수학] DAY 07 핵심 문제 풀이',
+      '[전공수학] DAY 06 2단원(위수 계산·기약잉여계) 정독',
+      '[전공수학] DAY 06 3단원(원시근 정의·존재 조건) 정독',
+      '[전공수학] DAY 06 문제지 중 1~3단원 해당 문항(2~3문항) 풀이',
       '[암기카드] 교육학·수교론 카드 탭 10분 복습'
     ]
   },
@@ -767,13 +775,13 @@ const SCHEDULE = {
     topics: {
       edu: '2주차 교육심리학(피아제·비고츠키·에릭슨·콜버그·동기·지능) 주간 교재 정독',
       medt: '2주차 수교론(브루너·딘즈·오수벨·가네) 주간 교재 정독',
-      math: '평일 정수론 미완료·오답 보충'
+      math: 'DAY 06 4·5단원(원시근 판정·합동식) 마무리 및 남은 문항'
     },
     checklist: [
       '[교육학] 2주차 교육심리학 주간 교재 정독',
       '[교육학] 2주차 교육심리학 핵심 인출·논술 개요 연습',
       '[수교론] 2주차 수학교육심리(브루너·딘즈·오수벨·가네) 교재 정독',
-      '[전공수학] 평일 정수론 미완료·오답 보충'
+      '[전공수학] DAY 06 4·5단원(원시근 판정·합동식) 마무리 및 남은 문항 풀이'
     ]
   },
   '2026-12-13': {
@@ -782,13 +790,13 @@ const SCHEDULE = {
     topics: {
       edu: '2주차 교육심리학 누적 평가 및 암기카드 총복습',
       medt: '2주차 수교론(반힐레·프로이덴탈) 정독 및 2주차 누적 평가',
-      math: '정수론 전 범위 누적 점검 및 1주 시범 운영 회고'
+      math: '정수론(DAY 01~06) 오답·누적 점검 및 1주 시범 운영 회고'
     },
     checklist: [
       '[수교론] 반힐레·프로이덴탈 교재 정독 및 핵심 정리',
       '[수교론] 2주차 수학교육심리학 누적 평가 문제지 풀이',
       '[교육학] 2주차 교육심리학 누적 평가 문제지 풀이',
-      '[전공수학] 정수론 전 범위(DAY 01~07) 오답·누적 점검',
+      '[전공수학] 정수론(DAY 01~06) 오답·누적 점검',
       '[공통] 1번 학습법 1주 시범 운영 점검 (저녁 도비와 페이스 조정)'
     ]
   }
@@ -1181,6 +1189,45 @@ function applyDataFix20261209() {
   save();
   queueSync();
   return true;
+}
+/* ── 2026-12-10a: 12/10 DAY 06 1단원 완료 체크 1회 반영 (2026-12-10 21:00 현주님 — "06에서 1단원 밖에 못했어") ──
+   오늘은 DAY 06 1단원까지만 하고 그만둔다고 알려 주셨으므로, 일정이 '1단원 1건'으로 바뀐 12/10의 그 항목만 완료로 세운다.
+   학습 초·타임테이블은 건드리지 않고(정확한 시간을 임의로 만들지 않는다), 다른 날짜에도 손대지 않는다.
+   12/08·12/09와 카드 40장 이력은 그대로 두고, 한 번만 돈다(st.dataFix202610a — 이미 완료된 상태에서는 아무것도 하지 않는다). */
+const DATA_FIX_2026_12_10 = 'dataFix-2026-12-10a';
+const FIX1210_DATE = '2026-12-10';
+const FIX1210_TEXT = '[전공수학] DAY 06 1단원(위수의 정의와 기본 성질) 정독';
+// 12/09b까지의 12/10 일정(DAY 06 전체를 하루에) — 폰이 12/10에 새 일정을 못 받고 12/11 이후에 열린 경우에만 남아 있다.
+const FIX1210_SUPERSEDED = ['[전공수학] DAY 06 위수·원시근 교재 정독', '[전공수학] DAY 06 핵심 문제 풀이'];
+function applyDataFix20261210() {
+  if (st.dataFix202610a === DATA_FIX_2026_12_10) return 0;
+  if (!st.days || typeof st.days !== 'object') st.days = {};
+  let changed = 0, closed = 0;
+  if (!st.days[FIX1210_DATE]) { st.days[FIX1210_DATE] = newDayObj('A'); changed += 1; }
+  const day = st.days[FIX1210_DATE];
+  if (!Array.isArray(day.checklist)) day.checklist = [];
+  let hit = null;
+  day.checklist.forEach(function (c) {
+    if (!hit && c && c.text && normSlug(c.text) === normSlug(FIX1210_TEXT)) hit = c;
+  });
+  if (!hit) {
+    // 지난 날짜 보존 가드(applySchedule) 때문에 옛 12/10 일정이 그대로 남은 경우:
+    //   미완료 옛 항목은 '대체됨'으로 닫아 다음 날로 이월되지 않게 하고(완료 기록은 지우지 않는다), 새 1단원 항목을 세운다.
+    day.checklist.forEach(function (c) {
+      if (!c || c.done || c.closedReason || c.rolledOverTo) return;
+      if (FIX1210_SUPERSEDED.indexOf(normTxt(c.text)) !== -1) { c.closedReason = 'superseded:' + DATA_FIX_2026_12_10; closed += 1; }
+    });
+    hit = { text: FIX1210_TEXT, done: true, sched: true };
+    day.checklist.unshift(hit);
+    changed += 1;
+  }
+  if (!hit.done) { hit.done = true; changed += 1; }
+  st.dataFix202610a = DATA_FIX_2026_12_10;
+  st.dataFix202610aLog = { at: isoNow(), date: FIX1210_DATE, text: hit.text, changed: changed, closedSuperseded: closed };
+  touchDay(FIX1210_DATE);
+  save();
+  queueSync();
+  return changed;
 }
 function autoRollover() {
   const today = kstToday();
@@ -2195,7 +2242,7 @@ function render() {
   renderBalance();
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/09 밤 정정: 오늘(12/09) 수교론 2주차 교재 정독은 취소하고 12/12(토) 원래 자리로 되돌림 — 12/09 일정은 전공수학·암기카드 2건(12/12 수교론 진도는 다시 교재 정독) · 어제(12/08) 밤 켜 둔 타이머가 자정을 넘겨 잘못 쌓인 12/09 기록은 지우고, 현주님이 알려준 오늘 실제 학습(18:30~20:47 전공수학+암기카드 137분)으로 1회 정정(12/08 기록은 그대로 둠) · 모드·목표 시간은 아래 2주차 평일 집중형 그대로 · 2주차 평일 1~1.5시간 집중형(전공수학+암기카드) / 주말 교육·수교 집중 · 모드 시간도 2주차 기준으로 연동(모드 A 90분: 전공 80·수교 5·교육 5 / 모드 B 360분: 교육 150·수교 150·전공 60 / 모드 C 45분) — 상단 계획·과목별 목표·주간 과목 균형이 같은 목표로 계산됩니다 · 평일(월~금)은 전공수학 핵심 진도·문제 + 교육학·수교론 암기카드 10분 복습만 두고 하루 2~3개 항목으로 슬림화(교육학·수교론 교재 정독·인출시험지는 주말로 이동) · 주말(토·일)은 교육학 2주차 교육심리학 + 수교론 2주차(브루너·딘즈·오수벨·가네·반힐레·프로이덴탈) 집중 + 평일 정수론 미완료·오답 보충 + 2주차 누적 평가 · 12/07에 섞여 있던 교육학 이월분은 12/12로, 옛 DAY 05 통합 항목은 DAY 05 2건으로 정리 · 1주차 일정·기록(타이머·체크·타임테이블·회고·이월)과 기본 암기카드 40장(MEDT-014 국소적 반례 / 전면적 반례)의 ID·예정일·누적 평가 이력 유지';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/10 저녁: DAY 06(위수와 원시근, 5단원 9쪽)을 하루에 다 하려던 계획이 과해서 분량을 나눴습니다 — 12/10은 1단원(위수의 정의와 기본 성질)까지(오늘 완료분으로 체크), 12/11(금)은 DAY 07로 넘어가지 않고 2·3단원 + 문제지 2~3문항, 12/12(토)은 4·5단원 마무리와 남은 문항, 12/13(일) 누적 점검은 정수론 DAY 01~06 범위로 조정 · DAY 07(이차잉여·르장드르)은 다음 주 월요일(12/14)로 순연 · 앞으로 평일 분량은 교재 1~2소단원(4~5쪽) + 문제지 2~3문항을 넘기지 않습니다 · 12/08·12/09 기록과 암기카드 40장 이력, 모드·목표 시간은 그대로 둡니다 · 2주차 평일 1~1.5시간 집중형(전공수학+암기카드) / 주말 교육·수교 집중 · 모드 시간도 2주차 기준으로 연동(모드 A 90분: 전공 80·수교 5·교육 5 / 모드 B 360분: 교육 150·수교 150·전공 60 / 모드 C 45분) — 상단 계획·과목별 목표·주간 과목 균형이 같은 목표로 계산됩니다 · 평일(월~금)은 전공수학 핵심 진도·문제 + 교육학·수교론 암기카드 10분 복습만 두고 하루 2~4개 항목으로 유지 · 주말(토·일)은 교육학 2주차 교육심리학 + 수교론 2주차(브루너·딘즈·오수벨·가네·반힐레·프로이덴탈) 집중 + 2주차 누적 평가';
   renderSyncStatus();
 }
 
@@ -2527,12 +2574,13 @@ function rCard(id,g){
   st.cShow=false; touchCard(id); save(); queueSync(); render();
 }
 function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_v2_${st.curDate}.json`; a.click(); }
-function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; st.mig1207b=null; st.dataFix20261209=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1207b(); migrate1206b(); autoRollover(); applyDataFix20261209(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; st.mig1207b=null; st.dataFix20261209=null; st.dataFix202610a=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1207b(); migrate1206b(); applyDataFix20261210(); autoRollover(); applyDataFix20261209(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
 // 2026-12-06a: 앱을 열 때, 그리고 켜 둔 사이 날짜가 바뀜 때 미완료 학습을 오늘로 자동 이월한다.
 setInterval(checkDayChange, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDayChange(); });
 // 2026-12-06b: ① 쌓인 중복 이월 1회 정리 → ② 새 규칙으로 자동 이월(순서를 바꾸면 정리 전 사본이 먼저 눈에 보인다)
 migrate1206b();
+applyDataFix20261210();
 autoRollover();
 applyDataFix20261209();
 render();
