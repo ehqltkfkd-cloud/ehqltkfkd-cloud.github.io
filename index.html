@@ -16,6 +16,7 @@
       --pri: #1f4e5f; --acc: #f2b705; --err: #b42318;
       --edu-bg: #e3effa; --edu-fg: #184978;
       --medt-bg: #e2f3ea; --medt-fg: #1b5e3f;
+      --math-bg: #f4e6ee; --math-fg: #7a2f52;
       /* 톤 다운 파스텔 3색 (2026-12-04c 제미나이 19:49 요청) */
       --p-math: #E2B4BD; --p-math-line: #C9939E;
       --p-medt: #B8D0C0; --p-medt-line: #95B5A0;
@@ -89,6 +90,7 @@
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
     .b-edu { background: var(--edu-bg); color: var(--edu-fg); }
     .b-medt { background: var(--medt-bg); color: var(--medt-fg); }
+    .b-math { background: var(--math-bg); color: var(--math-fg); }
 
     .chk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid #f0eee6; min-height: 48px; font-size: 14px; }
     .chk-row:last-child { border-bottom: none; }
@@ -391,6 +393,7 @@
           <button id="tab-all" class="s-tab active" onclick="setCardSub('ALL')">전체</button>
           <button id="tab-edu" class="s-tab" onclick="setCardSub('edu')">📘 교육학</button>
           <button id="tab-medt" class="s-tab" onclick="setCardSub('medt')">📗 수교론</button>
+          <button id="tab-math" class="s-tab" onclick="setCardSub('math')">🧮 전공수학</button>
         </div>
         <div class="type-tabs">
           <button id="type-all" class="t-tab active" onclick="setCardType('ALL')">전체</button>
@@ -1909,7 +1912,7 @@ function renderArchive(subLabel) {
     const when = nr < st.curDate ? '지났음(' + mmdd(nr) + ')' : nr === st.curDate ? '오늘' : nr === nextDay(st.curDate) ? '내일' : mmdd(nr);
     const isOpen = open.indexOf(c.id) >= 0;
     return '<div class="arch-row' + (isOpen ? ' open' : '') + '" onclick="togArch(\'' + c.id + '\')">' +
-      '<div class="arch-top"><span class="badge ' + (edu ? 'b-edu' : 'b-medt') + '">' + (edu ? '📘 교육학' : '📗 수학교육론') + '</span>' +
+      '<div class="arch-top"><span class="badge ' + (edu ? 'b-edu' : (c.sub === 'math' ? 'b-math' : 'b-medt')) + '">' + (edu ? '📘 교육학' : (c.sub === 'math' ? '🧮 전공수학' : '📗 수학교육론')) + '</span>' +
       '<span class="arch-unit">' + (c.unit || '-') + ' · ' + (c.level || '-') + '</span></div>' +
       '<div class="arch-q">Q. ' + qsum + '</div>' +
       '<div class="arch-stat">다음 복습 ' + when + ' · 누적 평가 ' + rev + '회 · 완전 인출률 ' + rate + '%</div>' +
@@ -2211,7 +2214,7 @@ function render() {
 
   document.getElementById('currTbody').innerHTML = (st.curr || []).map(r=>`<tr><td><b>${r.p}</b></td><td>${r.e}</td><td>${r.m}</td><td>${r.a}</td></tr>`).join('');
 
-  ['ALL','edu','medt'].forEach(k => {
+  ['ALL','edu','medt','math'].forEach(k => {
     const el = document.getElementById('tab-' + (k==='ALL'?'all':k));
     if (el) el.classList.toggle('active', st.cardSub === k);
   });
@@ -2241,7 +2244,7 @@ function render() {
     }
   });
   const q = st.cardType === 'NEW' ? newQ : st.cardType === 'REVIEW' ? revQ : due.concat(requeued);
-  const subLabel = st.cardSub === 'edu' ? '교육학' : st.cardSub === 'medt' ? '수학교육론' : '전체';
+  const subLabel = st.cardSub === 'edu' ? '교육학' : st.cardSub === 'medt' ? '수학교육론' : st.cardSub === 'math' ? '전공수학' : '전체';
   document.getElementById('cardMeta').textContent = `[${subLabel} · ${TYPE_LABEL[st.cardType]}] 대기 ${q.length}장` +
     (requeued.length && st.cardType !== 'NEW' ? ` (오늘 재확인 ${requeued.length}장 포함)` : '');
   renderArchive(subLabel);
@@ -2252,8 +2255,8 @@ function render() {
     document.getElementById('cardPanel').innerHTML = `<div><b>[${subLabel} · ${TYPE_LABEL[st.cardType]}] ${emptyMsg}</b><div style="font-size:14px;color:var(--muted);margin-top:8px;">다른 과목·유형 탭을 눌러보거나 내일 진도 카드는 예정일에 맞춰 열립니다.</div></div>`;
   } else {
     const c = q[st.cIdx % q.length];
-    const bClass = c.sub === 'edu' ? 'b-edu' : 'b-medt';
-    const bName = c.sub === 'edu' ? '📘 교육학' : '📗 수학교육론';
+    const bClass = c.sub === 'edu' ? 'b-edu' : c.sub === 'medt' ? 'b-medt' : 'b-math';
+    const bName = c.sub === 'edu' ? '📘 교육학' : c.sub === 'medt' ? '📗 수학교육론' : '🧮 전공수학';
     document.getElementById('cardPanel').innerHTML = `
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
