@@ -614,7 +614,15 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 //      (syncBaseCards에서 ID가 /^MATH-\d+$/인 카드만 제거 — 기존 EDU/MEDT 64장과 다른 카드는 건드리지 않는다).
 //   3) 카드 탭 과목 필터가 '전공수학'으로 남아 있을 수 있으므로 bootToday에서 전체로 돌려놓는다.
 //   4) 기존 40장 복습 이력·예정일, 2주차 교육학 12장·수교론 12장, 오늘(12/12) 신규 18장·내일(12/13) 6장은 그대로.
-const SCHEDULE_VERSION = '2026-12-12b';
+// 2026-12-12c(2026-12-12 15:26 현주님 — "총괄로써 유기적으로 스터디 플래너를 관리하고 임용시험을 위한 학습 계획도 계속 수정하고 살펴 봐야지"):
+//   1) 12/07에서 12/12로 넘어온 1주차 교육학 항목 4건이 2주차 항목과 겹친 채 남아 오늘 체크리스트가 10건이 됐다.
+//      그중 ① 누적 암기카드(20장) 총복습은 카드 탭 복습에 이미 포함, ② 12/5 인출시험지(EDUT-01~06)·논술 개요와
+//      ③ 1주차 누적 평가(EDUT-W1-01~05)는 1주차 교육과정 시험지가 2주차와 중복되고 논술 제외 방향과도 어긋난다
+//      → 오늘은 2주차 교육심리학·수교론에 집중하도록 4건을 12/12에서 걷어낸다(migrate1212c).
+//   2) 걷어내는 것은 아직 하지 않은 항목(done !== true)만 — 사용자가 이미 체크한 기록은 남긴다.
+//   3) 카드·일정 내용은 바꾸지 않는다: SCHEDULE 12/12는 12b 그대로, CARD_META_VERSION도 2026-12-12b 유지.
+//      오늘 완료한 전공수학 3건·학습 초(13,064초)·타임테이블·지난 날짜 기록·카드 64장 이력은 건드리지 않는다.
+const SCHEDULE_VERSION = '2026-12-12c';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -1197,6 +1205,50 @@ function migrate1207b() {
   save();
   return log.moved.length + log.removed.length;
 }
+/* ── 2026-12-12c: 12/12 체크리스트 1회 정리 (2026-12-12 15:26 현주님 — 총괄 플래너 관리 지적) ─────
+   12/07에서 12/12로 옮겨 둔 1주차 교육학 항목 4건이 오늘 2주차 항목과 겹쳐 체크리스트가 10건이 됐다.
+     · '[교육학] 교육학 누적 암기카드(20장) 총복습' → 카드 탭 복습에 이미 포함
+     · '[교육학] 12/5 교육학 인출시험지(EDUT-01~06) 및 논술 개요 작성',
+       '[교육학] 1주차 교육학 누적 평가 문제지(EDUT-W1-01~05) 작성' → 1주차 교육과정 시험지가 2주차와 중복(논술 제외 방향)
+     · '[교육학] 통합 교육과정·재구성·교과서 유형 정리' → 1주차 교육과정 몫, 2주차(교육심리학)와 무관
+   아직 하지 않은 항목(done !== true)만 걷어내고, 이미 체크한 기록이 있으면 그 항목은 그대로 남긴다.
+   오늘 완료한 전공수학 3건·학습 초·타임테이블·지난 날짜 기록·카드 이력은 손대지 않고,
+   한 번만 돌고(st.mig1212c), 정리된 상태에서는 아무것도 하지 않는다(멱등). */
+const MIG1212C_DATE = '2026-12-12';
+const MIG1212C_DROP = [
+  '[교육학] 통합 교육과정·재구성·교과서 유형 정리',
+  '[교육학] 12/5 교육학 인출시험지(EDUT-01~06) 및 논술 개요 작성',
+  '[교육학] 1주차 교육학 누적 평가 문제지(EDUT-W1-01~05) 작성',
+  '[교육학] 교육학 누적 암기카드(20장) 총복습'
+];
+function migrate1212c() {
+  if (st.mig1212c === SCHEDULE_VERSION) return 0;                 // 이 일정 버전에서 한 번만
+  if (st.scheduleVersion !== SCHEDULE_VERSION) return 0;          // 새 일정을 적용한 뒤에만
+  st.mig1212c = SCHEDULE_VERSION;
+  const day = st.days && st.days[MIG1212C_DATE];
+  if (!day || !Array.isArray(day.checklist)) { save(); return 0; }
+  const dropKeys = {};
+  MIG1212C_DROP.forEach(function (t) { dropKeys[normTxt(t)] = true; });
+  const before = day.checklist.length;
+  const removed = [];
+  day.checklist = day.checklist.filter(function (it) {
+    if (!it || !it.text) return false;
+    if (it.done) return true;                                     // 이미 체크한 기록은 지우지 않는다
+    if (!dropKeys[normTxt(it.text)]) return true;
+    removed.push(it.text);
+    return false;
+  });
+  st.mig1212cLog = { at: isoNow(), version: SCHEDULE_VERSION, date: MIG1212C_DATE, before: before, after: day.checklist.length, removed: removed };
+  if (removed.length) {
+    const log = { at: isoNow(), version: SCHEDULE_VERSION, moved: [], removed: removed.map(function (t) { return { date: MIG1212C_DATE, text: t, why: '1주차 이월 항목 정리(2주차 집중)' }; }) };
+    if (!Array.isArray(st.cleanupLog)) st.cleanupLog = [];
+    st.cleanupLog.unshift(log);
+    st.cleanupLog = st.cleanupLog.slice(0, 10);
+    touchDay(MIG1212C_DATE);                                      // 드라이브 사본에도 최신 진도로 반영
+  }
+  save();
+  return removed.length;
+}
 /* ── 2026-12-09b: 12/09 기록 1회 정정 (2026-12-09 20:47 현주님 — "플래너가 어제부터 눌러져 있었나봐. 삭제해줘.") ──
    12/08 밤에 켜 둔 타이머가 자정을 넘기면 12/09에 잘못 쌓였다(math 51분·10분칸 00_0~19_5 120개).
    현주님이 알려준 오늘 실제 학습(18:30~20:47, 전공수학 + 암기카드 = 137분 = 8,220초)으로 12/09만 다시 쓰고
@@ -1527,6 +1579,7 @@ applySchedule();
 ensureCardMeta();
 bootToday();
 migrate1207b();
+migrate1212c();
 save();
 
 function save() { localStorage.setItem('math2028_phone_v2', JSON.stringify(st)); }
@@ -2291,7 +2344,7 @@ function render() {
   renderBalance();
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/12b: 12a에 잘못 들어간 전공수학 암기카드 8장(MATH-001~008)과 카드 탭의 전공수학 필터를 걷어냈습니다 — 암기카드는 원래대로 교육학·수교론 두 과목만, 카드 탭에서 오늘(12/12) 신규 18장(교육학 12 + 수교론 6), 내일(12/13) 6장(수교론 6), 총 64장 · 기기·드라이브 사본에 남아 있던 전공수학 카드는 앱을 열 때 정리합니다 · 기존 40장 복습 이력·예정일과 일정·타이머·완료 체크는 그대로 둡니다';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/12c: 오늘(12/12) 체크리스트에서 지난주(1주차)에서 넘어온 교육학 항목 4건(통합 교육과정 정리 · 12/5 인출시험지+논술 · 1주차 누적 평가 · 누적 카드 총복습)을 걷어내 오늘 할 일을 6건(완료 3 + 미완료 3)으로 정리했습니다 — 미완료 항목만 정리하고 이미 체크한 기록은 남깁니다 · 카드는 12b 그대로 64장(오늘 18장·내일 6장), 일정·학습 초·타임테이블·지난 날짜 기록은 그대로 둡니다';
   renderSyncStatus();
 }
 
@@ -2623,7 +2676,7 @@ function rCard(id,g){
   st.cShow=false; touchCard(id); save(); queueSync(); render();
 }
 function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_v2_${st.curDate}.json`; a.click(); }
-function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; st.mig1207b=null; st.dataFix20261209=null; st.dataFix202610a=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1207b(); migrate1206b(); applyDataFix20261210(); autoRollover(); applyDataFix20261209(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; st.mig1207b=null; st.mig1212c=null; st.dataFix20261209=null; st.dataFix202610a=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1207b(); migrate1212c(); migrate1206b(); applyDataFix20261210(); autoRollover(); applyDataFix20261209(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
 // 2026-12-06a: 앱을 열 때, 그리고 켜 둔 사이 날짜가 바뀜 때 미완료 학습을 오늘로 자동 이월한다.
 setInterval(checkDayChange, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDayChange(); });
