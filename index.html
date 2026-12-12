@@ -16,7 +16,6 @@
       --pri: #1f4e5f; --acc: #f2b705; --err: #b42318;
       --edu-bg: #e3effa; --edu-fg: #184978;
       --medt-bg: #e2f3ea; --medt-fg: #1b5e3f;
-      --math-bg: #f4e6ee; --math-fg: #7a2f52;
       /* 톤 다운 파스텔 3색 (2026-12-04c 제미나이 19:49 요청) */
       --p-math: #E2B4BD; --p-math-line: #C9939E;
       --p-medt: #B8D0C0; --p-medt-line: #95B5A0;
@@ -90,7 +89,6 @@
     .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 800; }
     .b-edu { background: var(--edu-bg); color: var(--edu-fg); }
     .b-medt { background: var(--medt-bg); color: var(--medt-fg); }
-    .b-math { background: var(--math-bg); color: var(--math-fg); }
 
     .chk-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-bottom: 1px solid #f0eee6; min-height: 48px; font-size: 14px; }
     .chk-row:last-child { border-bottom: none; }
@@ -393,7 +391,6 @@
           <button id="tab-all" class="s-tab active" onclick="setCardSub('ALL')">전체</button>
           <button id="tab-edu" class="s-tab" onclick="setCardSub('edu')">📘 교육학</button>
           <button id="tab-medt" class="s-tab" onclick="setCardSub('medt')">📗 수교론</button>
-          <button id="tab-math" class="s-tab" onclick="setCardSub('math')">🧮 전공수학</button>
         </div>
         <div class="type-tabs">
           <button id="type-all" class="t-tab active" onclick="setCardType('ALL')">전체</button>
@@ -609,7 +606,15 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 //      (논술 문항 제외 요청 반영). 12/12의 완료 체크·타이머·타임테이블은 그대로 보존한다.
 //   4) 기존 카드 40장의 ID·배열 순서·복습 이력(nextReview·streak·lapses·totalReviews·fullRecalls)과 지난 날짜 기록,
 //      모드(MODE_DEFS)·목표 시간(tgMin)은 건드리지 않는다.
-const SCHEDULE_VERSION = '2026-12-12a';
+// 2026-12-12b(2026-12-12 14:09 현주님 — "감자기 전공수학은 왜 들어간거야? 하..도비 요즘 이상하네"):
+//   1) 암기카드는 원래 교육학(EDU)·수교론(MEDT) 두 과목만 운영한다 — 12a에서 임의로 넣은 전공수학 카드
+//      MATH-001~008(8장)을 BASE_CARDS에서 걷어내고, 카드 탭의 '🧮 전공수학' 필터·배지도 원래대로 되돌린다
+//      (카드 탭 sub-tab은 전체·교육학·수교론 3개). 일정·학습 기록·다른 카드는 12a 그대로.
+//   2) 기기 사본(localStorage)·JSON 복원·드라이브 사본에 12a를 열며 남은 MATH-001~008도 앱을 열 때 걷어낸다
+//      (syncBaseCards에서 ID가 /^MATH-\d+$/인 카드만 제거 — 기존 EDU/MEDT 64장과 다른 카드는 건드리지 않는다).
+//   3) 카드 탭 과목 필터가 '전공수학'으로 남아 있을 수 있으므로 bootToday에서 전체로 돌려놓는다.
+//   4) 기존 40장 복습 이력·예정일, 2주차 교육학 12장·수교론 12장, 오늘(12/12) 신규 18장·내일(12/13) 6장은 그대로.
+const SCHEDULE_VERSION = '2026-12-12b';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -884,24 +889,21 @@ const BASE_CARDS = [
   { id: 'MEDT-029', sub: 'medt', unit: '반힐레', level: 'L1', q: '반힐레의 기하 교수·학습 5단계를 순서대로 쓰면?', a: '탐색 → 안내된 탐구 → 명료화 → 자유 탐구 → 통합', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' },
   { id: 'MEDT-030', sub: 'medt', unit: '프로이덴탈', level: 'L2', q: '프로이덴탈의 수평적 수학화와 수직적 수학화의 핵심 차이는?', a: '수평적: 현실→기호 세계 / 수직적: 기호 세계 내 심화·반성', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' },
   { id: 'MEDT-031', sub: 'medt', unit: '프로이덴탈', level: 'L2', q: '프로이덴탈의 반교수학적 전도란 무엇이며 이를 피하는 교수 원리는?', a: '기성 지식·본질 먼저 부과 / 안내된 재발명', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' },
-  { id: 'MEDT-032', sub: 'medt', unit: '프로이덴탈', level: 'L3', q: '프로이덴탈의 국소적 조직화 출발점과 두 핵심 활동은?', a: '학습자의 실체(직관적 참) / 정의하기 · 증명하기', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' },
-  { id: 'MATH-001', sub: 'math', unit: '페르마·오일러 정리', level: 'L2', q: '오일러 정리의 성립 조건과 결론 합동식은?', a: 'gcd(a,m)=1 / a^φ(m) ≡ 1 (mod m)', sourceDate: '2026-12-12', scheduledDate: '2026-12-12' },
-  { id: 'MATH-002', sub: 'math', unit: '윌슨 정리', level: 'L2', q: '윌슨 정리가 제시하는 정수 p≥2의 소수 판정 필요충분조건은?', a: '(p-1)! ≡ -1 (mod p)', sourceDate: '2026-12-12', scheduledDate: '2026-12-12' },
-  { id: 'MATH-003', sub: 'math', unit: '수론적 함수', level: 'L2', q: '오일러 피 함수 φ(n)의 약수합 항등식(가우스 정리)과 곱셈적 함수 조건은?', a: '∑{d|n} φ(d) = n / gcd(m,n)=1이면 f(mn)=f(m)·f(n)', sourceDate: '2026-12-12', scheduledDate: '2026-12-12' },
-  { id: 'MATH-004', sub: 'math', unit: '뫼비우스 반전공식', level: 'L2', q: '뫼비우스 μ(n)의 약수합 성질과 뫼비우스 반전공식은?', a: '∑{d|n} μ(d) = 1(n=1), 0(n>1) / f(n) = ∑_{d|n} μ(d)·F(n/d)', sourceDate: '2026-12-12', scheduledDate: '2026-12-12' },
-  { id: 'MATH-005', sub: 'math', unit: '위수', level: 'L2', q: 'gcd(a,n)=1이고 위수 ord_n(a)=d일 때, a^k ≡ 1 (mod n)의 동치 조건과 φ(n)과의 관계는?', a: 'd|k / ord_n(a)|φ(n)', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' },
-  { id: 'MATH-006', sub: 'math', unit: '위수와 기약잉여계', level: 'L2', q: '위수 ord_n(a)=d일 때 거듭제곱의 위수 공식과 기약잉여계 생성 조건은?', a: 'ord_n(a^k)=d/gcd(d,k) / ord_n(a)=φ(n)', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' },
-  { id: 'MATH-007', sub: 'math', unit: '원시근', level: 'L2', q: '양의 정수 n≥2에서 법 n에 대한 원시근이 존재할 필요충분조건은?', a: 'n = 2 · 4 · p^k · 2p^k (p 홀수 소수, k≥1)', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' },
-  { id: 'MATH-008', sub: 'math', unit: '원시근', level: 'L3', q: '원시근이 존재할 때 법 n의 원시근 개수 공식과 소인수 판정법은?', a: 'φ(φ(n))개 (법 p: φ(p-1)) / 소인수 q|φ(n), a^(φ(n)/q)≢1', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' }
+  { id: 'MEDT-032', sub: 'medt', unit: '프로이덴탈', level: 'L3', q: '프로이덴탈의 국소적 조직화 출발점과 두 핵심 활동은?', a: '학습자의 실체(직관적 참) / 정의하기 · 증명하기', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' }
 ];
 const CARD_META_KEYS = ['sub', 'unit', 'level', 'q', 'a', 'sourceDate', 'scheduledDate'];
 // 2026-12-06d: 카드 문구(용어 정정)는 일정 버전과 따로 한 번 더 맞춘다.
 //   드라이브 사본 복원처럼 일정 버전은 최신인데 카드 옛 문구가 남는 경우에도 표준 문구로 돌아오게 한다.
-const CARD_META_VERSION = '2026-12-12a';
+const CARD_META_VERSION = '2026-12-12b';
 
 
 function syncBaseCards() {
   if (!Array.isArray(st.cards)) st.cards = [];
+  // 2026-12-12b: 12a에서 잘못 들어간 전공수학 기본 카드(MATH-001~008)를 기기 사본·복원 사본에서도 걷어낸다.
+  //   ID가 MATH-숫자 형태인 카드만 지우고, 교육학·수교론 카드와 그 밖의 카드는 건드리지 않는다.
+  const beforePurge = st.cards.length;
+  st.cards = st.cards.filter(function (c) { return !(c && /^MATH-\d+$/.test(String(c.id || ''))); });
+  if (st.cards.length !== beforePurge) st.purgeMath1212b = { at: isoNow(), removed: beforePurge - st.cards.length };
   const norm = function(t) { return String(t || '').replace(/\s+/g, ' ').trim(); };
   const baseIds = BASE_CARDS.map(function(b) { return b.id; });
   BASE_CARDS.forEach(function(base) {
@@ -1004,6 +1006,8 @@ function bootToday() {
   // 닫아 둔 사이의 시간이 공부 시간으로 둔갑하지 않도록, 다시 열었을 때의 기준 시각을 지금으로 맞춘다.
   if (st.timer.running) st.timer.lastTick = Date.now();
   if (st.cardType !== 'NEW' && st.cardType !== 'REVIEW') st.cardType = 'ALL'; // 카드 유형 필터(전체/신규/복습)
+  // 2026-12-12b: 카드 과목 필터는 전체·교육학·수교론만 — 12a의 '전공수학' 탭을 골라 둔 기기는 전체로 돌린다.
+  if (st.cardSub !== 'ALL' && st.cardSub !== 'edu' && st.cardSub !== 'medt') st.cardSub = 'ALL';
   if (st.timer.date && st.timer.date < TODAY && !st.timer.running && !st.timer.paused) st.timer.date = TODAY;
   if (!st.days[st.curDate]) st.days[st.curDate] = { mode: 'A', seconds: { edu: 0, medt: 0, math: 0 }, topics: {}, checklist: [] };
   // 2026-12-06a: 진도 탭 주간/월간 보기 상태
@@ -1912,7 +1916,7 @@ function renderArchive(subLabel) {
     const when = nr < st.curDate ? '지났음(' + mmdd(nr) + ')' : nr === st.curDate ? '오늘' : nr === nextDay(st.curDate) ? '내일' : mmdd(nr);
     const isOpen = open.indexOf(c.id) >= 0;
     return '<div class="arch-row' + (isOpen ? ' open' : '') + '" onclick="togArch(\'' + c.id + '\')">' +
-      '<div class="arch-top"><span class="badge ' + (edu ? 'b-edu' : (c.sub === 'math' ? 'b-math' : 'b-medt')) + '">' + (edu ? '📘 교육학' : (c.sub === 'math' ? '🧮 전공수학' : '📗 수학교육론')) + '</span>' +
+      '<div class="arch-top"><span class="badge ' + (edu ? 'b-edu' : 'b-medt') + '">' + (edu ? '📘 교육학' : '📗 수학교육론') + '</span>' +
       '<span class="arch-unit">' + (c.unit || '-') + ' · ' + (c.level || '-') + '</span></div>' +
       '<div class="arch-q">Q. ' + qsum + '</div>' +
       '<div class="arch-stat">다음 복습 ' + when + ' · 누적 평가 ' + rev + '회 · 완전 인출률 ' + rate + '%</div>' +
@@ -2214,7 +2218,7 @@ function render() {
 
   document.getElementById('currTbody').innerHTML = (st.curr || []).map(r=>`<tr><td><b>${r.p}</b></td><td>${r.e}</td><td>${r.m}</td><td>${r.a}</td></tr>`).join('');
 
-  ['ALL','edu','medt','math'].forEach(k => {
+  ['ALL','edu','medt'].forEach(k => {
     const el = document.getElementById('tab-' + (k==='ALL'?'all':k));
     if (el) el.classList.toggle('active', st.cardSub === k);
   });
@@ -2244,7 +2248,7 @@ function render() {
     }
   });
   const q = st.cardType === 'NEW' ? newQ : st.cardType === 'REVIEW' ? revQ : due.concat(requeued);
-  const subLabel = st.cardSub === 'edu' ? '교육학' : st.cardSub === 'medt' ? '수학교육론' : st.cardSub === 'math' ? '전공수학' : '전체';
+  const subLabel = st.cardSub === 'edu' ? '교육학' : st.cardSub === 'medt' ? '수학교육론' : '전체';
   document.getElementById('cardMeta').textContent = `[${subLabel} · ${TYPE_LABEL[st.cardType]}] 대기 ${q.length}장` +
     (requeued.length && st.cardType !== 'NEW' ? ` (오늘 재확인 ${requeued.length}장 포함)` : '');
   renderArchive(subLabel);
@@ -2255,8 +2259,8 @@ function render() {
     document.getElementById('cardPanel').innerHTML = `<div><b>[${subLabel} · ${TYPE_LABEL[st.cardType]}] ${emptyMsg}</b><div style="font-size:14px;color:var(--muted);margin-top:8px;">다른 과목·유형 탭을 눌러보거나 내일 진도 카드는 예정일에 맞춰 열립니다.</div></div>`;
   } else {
     const c = q[st.cIdx % q.length];
-    const bClass = c.sub === 'edu' ? 'b-edu' : c.sub === 'medt' ? 'b-medt' : 'b-math';
-    const bName = c.sub === 'edu' ? '📘 교육학' : c.sub === 'medt' ? '📗 수학교육론' : '🧮 전공수학';
+    const bClass = c.sub === 'edu' ? 'b-edu' : 'b-medt';
+    const bName = c.sub === 'edu' ? '📘 교육학' : '📗 수학교육론';
     document.getElementById('cardPanel').innerHTML = `
       <div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -2287,7 +2291,7 @@ function render() {
   renderBalance();
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/12: 2주차 암기카드 32장을 새로 넣었습니다 — 교육학 EDU-020~031(12장), 수교론 MEDT-021~032(12장), 전공수학 MATH-001~008(8장), 드라이브 2주차 교재를 기준으로 제미나이가 제작하고 도비가 교재와 대조해 검수 · 카드 탭에서 오늘(12/12) 신규 22장, 내일(12/13) 10장이 열립니다 · 12/12 체크리스트의 2주차 교육심리학 핵심 인출·논술 개요 연습 항목은 핵심 인출 연습으로 정리(논술 문항 제외) · 기존 카드 40장의 복습 이력·예정일과 타이머·타임테이블·완료 체크는 그대로 둡니다 · 2주차 평일 1~1.5시간 집중형(전공수학+암기카드) / 주말 교육·수교 집중, 모드 A 90분·모드 B 360분 기준은 12/10 그대로';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/12b: 12a에 잘못 들어간 전공수학 암기카드 8장(MATH-001~008)과 카드 탭의 전공수학 필터를 걷어냈습니다 — 암기카드는 원래대로 교육학·수교론 두 과목만, 카드 탭에서 오늘(12/12) 신규 18장(교육학 12 + 수교론 6), 내일(12/13) 6장(수교론 6), 총 64장 · 기기·드라이브 사본에 남아 있던 전공수학 카드는 앱을 열 때 정리합니다 · 기존 40장 복습 이력·예정일과 일정·타이머·완료 체크는 그대로 둡니다';
   renderSyncStatus();
 }
 
