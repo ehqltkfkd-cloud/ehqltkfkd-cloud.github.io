@@ -622,7 +622,13 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 //   2) 걷어내는 것은 아직 하지 않은 항목(done !== true)만 — 사용자가 이미 체크한 기록은 남긴다.
 //   3) 카드·일정 내용은 바꾸지 않는다: SCHEDULE 12/12는 12b 그대로, CARD_META_VERSION도 2026-12-12b 유지.
 //      오늘 완료한 전공수학 3건·학습 초(13,064초)·타임테이블·지난 날짜 기록·카드 64장 이력은 건드리지 않는다.
-const SCHEDULE_VERSION = '2026-12-12c';
+// 2026-12-13a(2026-12-13 16:20 현주님 — "플래너 시간 내가 눌러놨나봐 삭제해줘"):
+//   1) 12/13(일) 08:20~16:10에 수교론 색으로 잘못 칠해진 10분칸 48개와 오늘 학습 초를 지운다(applyDataFix20261213).
+//      현주님이 실수로 눌러 둔 타이머가 하루 종일 돌아 오늘 기록으로 남은 것이라 실제 학습 기록이 아니다.
+//   2) 기기에 그 타이머가 아직 돌고 있거나 일시정지 상태면 기록하지 않고 즉시 정지·초기화한다(00:00:00).
+//   3) 오늘 체크리스트·컨디션·한 줄 회고, 지난 날짜(12/12 이하) 기록, 암기카드 64장 이력은 그대로 둔다.
+//   4) 일정(SCHEDULE)·카드 문구는 12c 그대로 — 이번 버전은 기록 정정만 한다.
+const SCHEDULE_VERSION = '2026-12-13a';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -1287,6 +1293,42 @@ function applyDataFix20261209() {
     before: before, after: { seconds: Object.assign({}, day.seconds), blocks: Object.keys(day.timeBlocks || {}).length, painted: painted }
   };
   touchDay(FIX1209_DATE);
+  save();
+  queueSync();
+  return true;
+}
+/* ── 2026-12-13a: 12/13 잘못 찍힌 시간 삭제 (2026-12-13 16:20 현주님 — "플래너 시간 내가 눌러놨나봐 삭제해줘") ──
+   12/13(일)에 실수로 켜 둔 타이머가 08:20~16:10 동안 돌아 수교론 10분칸 48개가 오늘 기록으로 칠해졌다.
+   실제 학습 기록이 아니므로 오늘의 학습 초·타임테이블만 비운다.
+     · 타이머가 아직 running/paused 면 기록하지 않고 그 자리에서 정지·초기화한다(초 0 → 00:00:00).
+     · 오늘 체크리스트·컨디션(mood)·한 줄 회고(memo)·모드와 지난 날짜(12/12 이하) 기록,
+       암기카드 64장 이력은 절대 건드리지 않는다.
+   한 번만 돌고(st.dataFix20261213), 정리된 상태에서는 아무것도 하지 않는다(멱등). */
+const DATA_FIX_2026_12_13 = 'dataFix-2026-12-13a';
+const FIX1213_DATE = '2026-12-13';
+function applyDataFix20261213() {
+  if (st.dataFix20261213 === DATA_FIX_2026_12_13) return false;
+  if (!st.days || typeof st.days !== 'object') st.days = {};
+  // ① 아직 돌고 있는 타이머는 오늘 기록으로 남기지 않고 정지·초기화한다.
+  const tm = st.timer;
+  let stoppedTimer = false;
+  if (tm && (tm.running || tm.paused)) {
+    tm.running = false; tm.paused = false; tm.sec = 0;
+    tm.left = durationOf(tm.mode); tm.lastTick = null; tm.blockStart = null; tm.date = TODAY;
+    stoppedTimer = true;
+  }
+  // ② 오늘의 학습 초·타임테이블만 비운다(체크리스트·컨디션·회고·모드는 그대로).
+  if (!st.days[FIX1213_DATE]) st.days[FIX1213_DATE] = newDayObj('B');
+  const day = st.days[FIX1213_DATE];
+  const before = { seconds: Object.assign({}, day.seconds || {}), blocks: Object.keys(day.timeBlocks || {}).length };
+  day.seconds = { edu: 0, medt: 0, math: 0 };
+  day.timeBlocks = {};
+  st.dataFix20261213 = DATA_FIX_2026_12_13;
+  st.dataFix20261213Log = {
+    at: isoNow(), date: FIX1213_DATE, before: before, stoppedTimer: stoppedTimer,
+    after: { seconds: Object.assign({}, day.seconds), blocks: Object.keys(day.timeBlocks || {}).length }
+  };
+  touchDay(FIX1213_DATE);
   save();
   queueSync();
   return true;
@@ -2344,7 +2386,7 @@ function render() {
   renderBalance();
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/12c: 오늘(12/12) 체크리스트에서 지난주(1주차)에서 넘어온 교육학 항목 4건(통합 교육과정 정리 · 12/5 인출시험지+논술 · 1주차 누적 평가 · 누적 카드 총복습)을 걷어내 오늘 할 일을 6건(완료 3 + 미완료 3)으로 정리했습니다 — 미완료 항목만 정리하고 이미 체크한 기록은 남깁니다 · 카드는 12b 그대로 64장(오늘 18장·내일 6장), 일정·학습 초·타임테이블·지난 날짜 기록은 그대로 둡니다';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/13a: 오늘(12/13) 실수로 눌러 둔 타이머가 08:20~16:10에 남긴 수교론 10분칸 48개와 학습 초를 지웠습니다(00:00:00) — 돌고 있던 타이머는 기록하지 않고 정지 · 오늘 체크리스트·컨디션·회고, 지난 날짜 기록, 카드 64장 이력은 그대로입니다';
   renderSyncStatus();
 }
 
@@ -2676,7 +2718,7 @@ function rCard(id,g){
   st.cShow=false; touchCard(id); save(); queueSync(); render();
 }
 function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_v2_${st.curDate}.json`; a.click(); }
-function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; st.mig1207b=null; st.mig1212c=null; st.dataFix20261209=null; st.dataFix202610a=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1207b(); migrate1212c(); migrate1206b(); applyDataFix20261210(); autoRollover(); applyDataFix20261209(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; st.mig1207b=null; st.mig1212c=null; st.dataFix20261209=null; st.dataFix202610a=null; st.dataFix20261213=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1207b(); migrate1212c(); migrate1206b(); applyDataFix20261210(); autoRollover(); applyDataFix20261209(); applyDataFix20261213(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
 // 2026-12-06a: 앱을 열 때, 그리고 켜 둔 사이 날짜가 바뀜 때 미완료 학습을 오늘로 자동 이월한다.
 setInterval(checkDayChange, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDayChange(); });
@@ -2685,6 +2727,7 @@ migrate1206b();
 applyDataFix20261210();
 autoRollover();
 applyDataFix20261209();
+applyDataFix20261213();   // 2026-12-13a: 오늘(12/13) 잘못 찍힌 시간·타임테이블 삭제
 render();
 initSync();
 </script>
