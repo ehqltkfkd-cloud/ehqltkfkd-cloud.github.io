@@ -503,7 +503,7 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
   curr: [
     { p: '12/1주', e: '교육학개론·교육과정', m: '수교사·철학·심리', a: '정수론(약수·합동식)' },
     { p: '12/2주', e: '교육심리(발달·학습)', m: '브루너·딘즈·피아제·듀이', a: '선형대수(행렬식·기저)' },
-    { p: '12/3주', e: '동기·지능·창의성', m: '오수벨·비고츠키·프로이덴탈', a: '선형변환·고유값·내적' },
+    { p: '12/3주', e: '교육방법·교육공학', m: '문제해결·추론과 증명', a: '이차잉여·르장드르' },
     { p: '12/4주', e: '교육방법·교육공학', m: '문제해결·반힐레', a: '이산수학·미적분' }
   ]
 };
@@ -628,7 +628,19 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 //   2) 기기에 그 타이머가 아직 돌고 있거나 일시정지 상태면 기록하지 않고 즉시 정지·초기화한다(00:00:00).
 //   3) 오늘 체크리스트·컨디션·한 줄 회고, 지난 날짜(12/12 이하) 기록, 암기카드 64장 이력은 그대로 둔다.
 //   4) 일정(SCHEDULE)·카드 문구는 12c 그대로 — 이번 버전은 기록 정정만 한다.
-const SCHEDULE_VERSION = '2026-12-13a';
+// 2026-12-13b(2026-12-13 21:00 정규 작업 + 21:28 현주님 지시):
+//   1) 3주차(12/14~12/20) 편성. 현주님 지시(12/13 21:28 "수교론은 아직 완벽히 암기가 되지 않아서 주중에 암기카드랑 교재를
+//      조금씩 나눠서 다시 봐야할꺼 같아. 시간감안해서 전공수학 플랜 짜도록해")에 따라
+//      평일 = [전공수학] DAY 07 소단원 1개(교재 4~5쪽, 예제 1~2문항) + [수교론] 2주차 교재 분할 복습 1단원 + [암기카드] 10분.
+//      전공 분량을 반으로 줄여 평일 총 부담이 60~80분을 넘지 않게 한다.
+//   2) 주말(12/19·12/20)은 앞순서에 교육학 2주차 미완료 3건(교재 정독·핵심 인출·누적평가)을 두고,
+//      이어 3주차 수교론(문제해결·추론과 증명·의사소통과 연결성)과 교육학(수업이론·수업모형)으로 자연스럽게 잇는다.
+//      교육학 3주차 3단원(교육공학)은 4주차 토요일로 넘긴다(주말 분량 조절).
+//   3) 3주차 신규 암기카드: 교육학 EDU-032~043(12장), 수교론 MEDT-033~044(12장). 문항·정답은 제미나이가 3주차 교재 기반으로 제작,
+//      도비가 교재와 대조해 검수. 전공수학 카드는 넣지 않는다. 기존 64장의 복습 이력·지난 날짜 기록은 그대로 보존.
+//   4) 12/13에 남은 교육학 2주차 미완료 3건은 12/19 체크리스트로 옮기고(migrate1213b) 원래 항목은 rolledOverTo로 닫는다.
+//      12/13 '[공통] 1번 학습법 1주 시범 운영 점검'은 이번 3주차 편성으로 대신했으므로 정리 표시만 남긴다.
+const SCHEDULE_VERSION = '2026-12-13b';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -831,6 +843,112 @@ const SCHEDULE = {
       '[전공수학] 정수론(DAY 01~06) 오답·누적 점검',
       '[공통] 1번 학습법 1주 시범 운영 점검 (저녁 도비와 페이스 조정)'
     ]
+  },
+  // ── 3주차(2026-12-14 월 ~ 2026-12-20 일) ─────────────────────────────────────────────
+  //    평일: [전공수학] DAY 07 소단원 1개(예제 1~2문항) + [수교론] 2주차 교재 분할 복습 + [암기카드] 10분 (총 60~80분)
+  //    주말: 교육학 2주차 미완료 3건 → 수교론 3주차(문제해결·추론과 증명·의사소통과 연결성) → 교육학 3주차(수업이론·수업모형)
+  '2026-12-14': {
+    mode: 'A',
+    order: '1순위 전공수학(DAY 07 1단원) → 2순위 수교론 2주차 교재 복습(브루너) → 3순위 암기카드 10분',
+    topics: {
+      edu: '암기카드 10분 복습',
+      medt: '2주차 교재 복습 — 브루너(EIS·지식의 구조·발견학습)',
+      math: 'DAY 07 1단원(이차잉여의 정의·오일러 판정법) 정독'
+    },
+    checklist: [
+      '[전공수학] DAY 07 1단원(이차잉여의 정의·오일러 판정법) 정독 — 교재 4~5쪽',
+      '[수교론] 2주차 교재 복습 — 브루너(EIS·지식의 구조·발견학습)',
+      '[암기카드] 수교론 카드 10분 복습'
+    ]
+  },
+  '2026-12-15': {
+    mode: 'A',
+    order: '1순위 전공수학(DAY 07 1단원 예제) → 2순위 수교론 2주차 교재 복습(딘즈) → 3순위 암기카드 10분',
+    topics: {
+      edu: '암기카드 10분 복습',
+      medt: '2주차 교재 복습 — 딘즈(놀이학습 6단계·두 다양성 원리)',
+      math: 'DAY 07 1단원 대표 예제·연습 1~2문항'
+    },
+    checklist: [
+      '[전공수학] DAY 07 1단원 대표 예제·연습 1~2문항',
+      '[수교론] 2주차 교재 복습 — 딘즈(놀이학습 6단계·두 다양성 원리)',
+      '[암기카드] 수교론 카드 10분 복습'
+    ]
+  },
+  '2026-12-16': {
+    mode: 'A',
+    order: '1순위 전공수학(DAY 07 2단원) → 2순위 수교론 2주차 교재 복습(오수벨·가네) → 3순위 암기카드 10분',
+    topics: {
+      edu: '암기카드 10분 복습',
+      medt: '2주차 교재 복습 — 오수벨(선행조직자)·가네(학습위계)',
+      math: 'DAY 07 2단원(르장드르 기호의 정의·성질) 정독'
+    },
+    checklist: [
+      '[전공수학] DAY 07 2단원(르장드르 기호의 정의·성질) 정독 — 교재 4~5쪽',
+      '[수교론] 2주차 교재 복습 — 오수벨(선행조직자)·가네(학습위계)',
+      '[암기카드] 수교론 카드 10분 복습'
+    ]
+  },
+  '2026-12-17': {
+    mode: 'A',
+    order: '1순위 전공수학(DAY 07 2단원 예제 + 3단원 개관) → 2순위 수교론 2주차 교재 복습(반힐레) → 3순위 암기카드 10분',
+    topics: {
+      edu: '암기카드 10분 복습',
+      medt: '2주차 교재 복습 — 반힐레(5수준·5단계)',
+      math: 'DAY 07 2단원 예제 1~2문항 + 3단원(이차상호법칙) 개관'
+    },
+    checklist: [
+      '[전공수학] DAY 07 2단원 예제 1~2문항 + 3단원(이차상호법칙) 개관',
+      '[수교론] 2주차 교재 복습 — 반힐레(기하 학습 5수준·교수학습 5단계)',
+      '[암기카드] 수교론 카드 10분 복습'
+    ]
+  },
+  '2026-12-18': {
+    mode: 'A',
+    order: '1순위 전공수학(DAY 07 3단원 + 문제지 1~2문항) → 2순위 수교론 2주차 교재 복습(프로이덴탈·비교표) → 3순위 암기카드 10분',
+    topics: {
+      edu: '암기카드 10분 복습',
+      medt: '2주차 교재 복습 — 프로이덴탈(수학화·안내된 재발명) + 6단원 비교표',
+      math: 'DAY 07 3단원(이차상호법칙) + 문제지 1~2문항'
+    },
+    checklist: [
+      '[전공수학] DAY 07 3단원(이차상호법칙) + 문제지 1~2문항',
+      '[수교론] 2주차 교재 복습 — 프로이덴탈(수학화·안내된 재발명) + 6단원 비교표',
+      '[암기카드] 수교론 카드 10분 복습'
+    ]
+  },
+  '2026-12-19': {
+    mode: 'B',
+    order: '주말 집중(모드 B) — 교육학 2주차 마무리(교재·인출·누적평가) → 수교론 3주차 1단원',
+    topics: {
+      edu: '2주차 교육심리학 교재 정독·핵심 인출·누적 평가 마무리',
+      medt: '3주차 수학적 문제해결(1단원) 교재 정독',
+      math: 'DAY 07 오답 보충(필요 시 20분)'
+    },
+    checklist: [
+      '[교육학] 2주차 교육심리학 주간 교재 정독',
+      '[교육학] 2주차 교육심리학 핵심 인출 연습',
+      '[교육학] 2주차 교육심리학 누적 평가 문제지 풀이',
+      '[수교론] 3주차 1단원(수학적 문제해결) 교재 정독',
+      '[암기카드] 3주차 신규 카드(12/19분) 인출'
+    ]
+  },
+  '2026-12-20': {
+    mode: 'B',
+    order: '주말 집중(모드 B) — 수교론 3주차 2·3단원 → 교육학 3주차 1·2단원 → 주간 점검',
+    topics: {
+      edu: '3주차 교육방법 1단원(수업이론·수업설계 모형)·2단원(수업모형) 교재 정독',
+      medt: '3주차 2단원(추론과 증명)·3단원(의사소통과 연결성) 교재 정독',
+      math: 'DAY 07(이차잉여·르장드르) 오답·핵심 정리'
+    },
+    checklist: [
+      '[수교론] 3주차 2단원(수학적 추론과 증명) 교재 정독',
+      '[수교론] 3주차 3단원(수학적 의사소통과 연결성) 교재 정독',
+      '[교육학] 3주차 1단원(수업이론과 수업설계 모형) 교재 정독',
+      '[교육학] 3주차 2단원(수업모형) 교재 정독',
+      '[암기카드] 3주차 신규 카드(12/20분) 인출',
+      '[공통] 3주차 주간 점검·회고(평일 분량·수교론 복습 진도 확인)'
+    ]
   }
 };
 
@@ -903,12 +1021,36 @@ const BASE_CARDS = [
   { id: 'MEDT-029', sub: 'medt', unit: '반힐레', level: 'L1', q: '반힐레의 기하 교수·학습 5단계를 순서대로 쓰면?', a: '탐색 → 안내된 탐구 → 명료화 → 자유 탐구 → 통합', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' },
   { id: 'MEDT-030', sub: 'medt', unit: '프로이덴탈', level: 'L2', q: '프로이덴탈의 수평적 수학화와 수직적 수학화의 핵심 차이는?', a: '수평적: 현실→기호 세계 / 수직적: 기호 세계 내 심화·반성', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' },
   { id: 'MEDT-031', sub: 'medt', unit: '프로이덴탈', level: 'L2', q: '프로이덴탈의 반교수학적 전도란 무엇이며 이를 피하는 교수 원리는?', a: '기성 지식·본질 먼저 부과 / 안내된 재발명', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' },
-  { id: 'MEDT-032', sub: 'medt', unit: '프로이덴탈', level: 'L3', q: '프로이덴탈의 국소적 조직화 출발점과 두 핵심 활동은?', a: '학습자의 실체(직관적 참) / 정의하기 · 증명하기', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' }
+  { id: 'MEDT-032', sub: 'medt', unit: '프로이덴탈', level: 'L3', q: '프로이덴탈의 국소적 조직화 출발점과 두 핵심 활동은?', a: '학습자의 실체(직관적 참) / 정의하기 · 증명하기', sourceDate: '2026-12-12', scheduledDate: '2026-12-13' },
+  { id: 'EDU-032', sub: 'edu', unit: '수업이론', level: 'L1', q: '캐롤의 학교학습모형에서 \'학습에 사용한 시간\'과 \'학습에 필요한 시간\'의 변인은?', a: '사용 시간: 학습기회·학습지속력 / 필요 시간: 적성·수업이해력·수업의 질', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'EDU-033', sub: 'edu', unit: '수업이론', level: 'L1', q: '블룸(Bloom)의 완전학습모형에서 \'수업의 질\'을 결정하는 4가지 하위 요인은?', a: '단서 · 참여 · 강화 · 피드백과 학습교정', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'EDU-034', sub: 'edu', unit: '수업이론', level: 'L2', q: '메릴(Merrill)의 내용요소제시이론(CDT)에서 수행-내용 행렬표의 내용 4범주와 수행 3수준은?', a: '내용: 사실·개념·절차·원리 / 수행: 기억하기·활용하기·발견하기', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'EDU-035', sub: 'edu', unit: '수업설계 모형', level: 'L1', q: '교수체제설계(ISD)의 일반적 원형인 ADDIE 모형의 5단계 절차는?', a: '분석(A) → 설계(D) → 개발(D) → 실행(I) → 평가(E)', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'EDU-036', sub: 'edu', unit: '수업설계 모형', level: 'L2', q: '매체 활용을 위한 ASSURE 모형의 6단계 절차와, 이 모형에 포함되지 않는 단계는?', a: '학습자 분석·목표 진술·선정·활용·참여 요구·평가와 수정 / 과제분석 미포함', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'EDU-037', sub: 'edu', unit: '수업설계 모형', level: 'L2', q: '딕과 캐리 모형에서 ADDIE와 달리 생략된 단계와, 8단계 형성평가의 대표 유형 3가지는?', a: '생략: 독립된 실행(I) 단계 / 형성평가: 일대일·소집단·현장 평가', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'EDU-038', sub: 'edu', unit: '수업모형', level: 'L2', q: '라이겔루스의 개념학습 \'제시\' 단계에서 전형적 예와 비예(반증 사례)를 제시하는 올바른 순서는?', a: '정의·전형적 예 → 예·비예 동시 제시(변별) → 가변적 속성 사례(일반화)', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' },
+  { id: 'EDU-039', sub: 'edu', unit: '수업모형', level: 'L2', q: '브루너(Bruner)의 발견학습에서 중시하는 4가지 핵심 요소는?', a: '학습경향성 자극 · 지식의 구조화 · 학습의 계열화 · 강화(내재적 보상)', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' },
+  { id: 'EDU-040', sub: 'edu', unit: '협동학습', level: 'L1', q: '무임승차 효과를 극복하기 위한 협동학습의 6가지 핵심 원리는?', a: '긍정적 상호의존성·개별적 책무감·면대면 상호작용·사회적 기술·집단 과정·이질 집단', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' },
+  { id: 'EDU-041', sub: 'edu', unit: '협동학습', level: 'L2', q: '협동학습 모형 중 STAD와 직소 II(Jigsaw II)의 역할 분담 및 보상 방식 차이는?', a: '공통: 향상 점수 집단 보상 / 차이: STAD 역할 분담 없음, 직소 II 전문가 집단 분담', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' },
+  { id: 'EDU-042', sub: 'edu', unit: '문제중심학습', level: 'L1', q: '배로우즈의 문제중심학습(PBL)에서 요구되는 과제의 4가지 성격은?', a: '비구조화된 문제 · 실제적 문제 · 학습자 관련성 있는 문제 · 복잡한 문제', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' },
+  { id: 'EDU-043', sub: 'edu', unit: '교육공학', level: 'L2', q: 'AECT 1994 5대 영역, 데일 경험의 원추 기저, 온라인 수업의 3가지 상호작용은?', a: '설계·개발·활용·관리·평가 / 직접·목적적 경험 / 학습자-학습자·교수자·내용', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' },
+  { id: 'MEDT-033', sub: 'medt', unit: '수학적 문제해결', level: 'L1', q: '폴리아(Polya)의 문제해결 4단계와 \'반성\' 단계의 핵심적인 메타인지적 의의는?', a: '이해·계획 수립·실행·반성 / 자기 사고 점검·다른 해법 모색·오류 수정', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'MEDT-034', sub: 'medt', unit: '수학적 발견술', level: 'L2', q: '기하 증명·작도에서 분석법과 종합법의 사고 방향과 교수학적 기능 차이는?', a: '분석법: 결론→가정(필요조건·발견의 맥락) / 종합법: 가정→결론(연역·정당화의 맥락)', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'MEDT-035', sub: 'medt', unit: '수학적 문제해결', level: 'L1', q: '쇤펠드(Schoenfeld)가 제시한 성공적 문제해결 행동을 결정하는 4가지 요인은?', a: '자원(Resources) · 발견술(Heuristics) · 통제(Control) · 신념 체계', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'MEDT-036', sub: 'medt', unit: '문제 만들기', level: 'L1', q: '브라운과 월터의 문제 설정 전략인 \'What-if-not\' 5단계를 순서대로 쓰면?', a: '출발점 선택 → 속성 열거 → 속성 부정하기 → 문제 제기 → 설정된 문제 분석', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'MEDT-037', sub: 'medt', unit: '수학적 증명', level: 'L2', q: '학교 수학에서 수리철학적 관점과 연계되는 증명의 4가지 핵심 역할은?', a: '확인(정당화) · 설명과 확신(의사소통) · 체계화(국소적 조직화) · 발견', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'MEDT-038', sub: 'medt', unit: '라카토스', level: 'L2', q: '라카토스의 \'증명과 반박\'에서 전면적 반례와 국소적 반례가 반박하는 대상의 차이는?', a: '전면적 반례: 원래 추측 전체 반박 / 국소적 반례: 증명의 특정 부분 추측(보조정리) 반박', sourceDate: '2026-12-13', scheduledDate: '2026-12-19' },
+  { id: 'MEDT-039', sub: 'medt', unit: '라카토스', level: 'L3', q: '라카토스의 반례 대응 3법(괴물배제법·예외배제법·보조정리합체법)의 핵심 차이는?', a: '괴물: 개념 재정의 / 예외: 조건절 첨가·영역 축소 / 보조정리합체: 유죄 부분 추측 합체·개선', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' },
+  { id: 'MEDT-040', sub: 'medt', unit: '수학적 증명', level: 'L2', q: '중등 학생들이 증명 학습에서 겪는 대표적인 장애 요인 4가지는?', a: '종합법 위주 제시 · 가정과 결론 혼동 · 증명의 필요성 미인식 · 상징으로서의 기호 사용 곤란', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' },
+  { id: 'MEDT-041', sub: 'medt', unit: '수학적 의사소통', level: 'L1', q: '장비에(Janvier)의 번역 활동에서 상호 변환하는 4가지 수학적 표현 양식은?', a: '상황·언어적 표현 · 표 · 그래프 · 공식(식)', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' },
+  { id: 'MEDT-042', sub: 'medt', unit: '수학적 의사소통', level: 'L2', q: '사회적 구성주의 관점에서 교실 담화가 객관적 수학 지식을 구성하는 3단계 과정은?', a: '주관적 지식의 공표 → 공적 비판과 반박·재구성 → 사회적 합의를 통한 객관적 지식 구성', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' },
+  { id: 'MEDT-043', sub: 'medt', unit: '수학적 의사소통', level: 'L2', q: '수학과 교육과정상 수학적 의사소통 역량 함양을 위한 4가지 지도 원리는?', a: '표현의 정확한 사용·변환, 편리함 인식, 활발한 교실 문화·적절한 과제, 배려·존중 태도', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' },
+  { id: 'MEDT-044', sub: 'medt', unit: '수학적 모델링', level: 'L3', q: 'NCTM의 수학적 모델링 4단계와 트레퍼스·프로이덴탈의 수학화 4단계의 차이는?', a: '모델링: 관찰→구축→분석→재해석·결론 / 수학화: 직관→수평적→수직적→응용적 수학화', sourceDate: '2026-12-13', scheduledDate: '2026-12-20' }
 ];
 const CARD_META_KEYS = ['sub', 'unit', 'level', 'q', 'a', 'sourceDate', 'scheduledDate'];
 // 2026-12-06d: 카드 문구(용어 정정)는 일정 버전과 따로 한 번 더 맞춘다.
 //   드라이브 사본 복원처럼 일정 버전은 최신인데 카드 옛 문구가 남는 경우에도 표준 문구로 돌아오게 한다.
-const CARD_META_VERSION = '2026-12-12b';
+const CARD_META_VERSION = '2026-12-13b';
 
 
 function syncBaseCards() {
@@ -1254,6 +1396,40 @@ function migrate1212c() {
   }
   save();
   return removed.length;
+}
+
+/* ── 2026-12-13b: 12/13에 남은 항목 정리 (2026-12-13 21:00 정규 작업) ─────────────────────
+   ① 12/13 미완료 교육학 2주차 3건은 12/19 체크리스트에 같은 문구로 들어가 있으므로,
+      원래 12/13 항목에는 rolledOverTo='2026-12-19'만 붙여 진도에서 빼고 사본을 만들지 않는다.
+   ② 12/13 '[공통] 1번 학습법 1주 시범 운영 점검'은 3주차 편성으로 대신했으므로 closedReason만 남긴다.
+   이미 체크한 항목은 건드리지 않고, 한 번만 돈다(st.mig1213b). */
+const MIG1213B_FROM = '2026-12-13';
+const MIG1213B_TO = '2026-12-19';
+function migrate1213b() {
+  if (st.mig1213b === SCHEDULE_VERSION) return 0;
+  if (st.scheduleVersion !== SCHEDULE_VERSION) return 0;
+  st.mig1213b = SCHEDULE_VERSION;
+  const day = st.days && st.days[MIG1213B_FROM];
+  if (!day || !Array.isArray(day.checklist)) { save(); return 0; }
+  const log = { at: isoNow(), version: SCHEDULE_VERSION, moved: [], closed: [] };
+  day.checklist.forEach(function (it) {
+    if (!it || !it.text || it.done) return;
+    if (it.text.indexOf('[교육학] 2주차 교육심리학') === 0 && !it.rolledOverTo) {
+      it.rolledOverTo = MIG1213B_TO;
+      log.moved.push({ date: MIG1213B_FROM, text: it.text, why: '3주차 토요일(12/19) 체크리스트로 이동' });
+    } else if (it.text.indexOf('[공통] 1번 학습법') === 0 && !it.closedReason) {
+      it.closedReason = '3주차 편성으로 종결(도비)';
+      log.closed.push({ date: MIG1213B_FROM, text: it.text });
+    }
+  });
+  if (log.moved.length || log.closed.length) {
+    if (!Array.isArray(st.cleanupLog)) st.cleanupLog = [];
+    st.cleanupLog.unshift(log);
+    st.cleanupLog = st.cleanupLog.slice(0, 10);
+    touchDay(MIG1213B_FROM);
+  }
+  save();
+  return log.moved.length + log.closed.length;
 }
 /* ── 2026-12-09b: 12/09 기록 1회 정정 (2026-12-09 20:47 현주님 — "플래너가 어제부터 눌러져 있었나봐. 삭제해줘.") ──
    12/08 밤에 켜 둔 타이머가 자정을 넘기면 12/09에 잘못 쌓였다(math 51분·10분칸 00_0~19_5 120개).
@@ -2386,7 +2562,7 @@ function render() {
   renderBalance();
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/13a: 오늘(12/13) 실수로 눌러 둔 타이머가 08:20~16:10에 남긴 수교론 10분칸 48개와 학습 초를 지웠습니다(00:00:00) — 돌고 있던 타이머는 기록하지 않고 정지 · 오늘 체크리스트·컨디션·회고, 지난 날짜 기록, 카드 64장 이력은 그대로입니다';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/13b: 3주차(12/14~12/20) 편성 — 평일은 전공수학 DAY 07 소단원 1개 + 수교론 2주차 교재 복습 1단원 + 암기카드 10분(60~80분), 주말은 교육학 2주차 마무리 → 수교론 3주차(문제해결·추론과 증명·의사소통) → 교육학 3주차(수업이론·수업모형) · 3주차 암기카드 24장 추가(총 88장) · 교육학 3주차 3단원(교육공학)은 4주차 토요일로';
   renderSyncStatus();
 }
 
@@ -2718,12 +2894,13 @@ function rCard(id,g){
   st.cShow=false; touchCard(id); save(); queueSync(); render();
 }
 function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_v2_${st.curDate}.json`; a.click(); }
-function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; st.mig1207b=null; st.mig1212c=null; st.dataFix20261209=null; st.dataFix202610a=null; st.dataFix20261213=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1207b(); migrate1212c(); migrate1206b(); applyDataFix20261210(); autoRollover(); applyDataFix20261209(); applyDataFix20261213(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; st.mig1207b=null; st.mig1212c=null; st.dataFix20261209=null; st.dataFix202610a=null; st.dataFix20261213=null; st.mig1213b=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1207b(); migrate1212c(); migrate1206b(); migrate1213b(); applyDataFix20261210(); autoRollover(); applyDataFix20261209(); applyDataFix20261213(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
 // 2026-12-06a: 앱을 열 때, 그리고 켜 둔 사이 날짜가 바뀜 때 미완료 학습을 오늘로 자동 이월한다.
 setInterval(checkDayChange, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDayChange(); });
 // 2026-12-06b: ① 쌓인 중복 이월 1회 정리 → ② 새 규칙으로 자동 이월(순서를 바꾸면 정리 전 사본이 먼저 눈에 보인다)
 migrate1206b();
+migrate1213b();
 applyDataFix20261210();
 autoRollover();
 applyDataFix20261209();
