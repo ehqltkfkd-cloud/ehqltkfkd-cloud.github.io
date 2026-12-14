@@ -773,8 +773,9 @@ function applySchedule() {
       if (!t || used[t.id]) return;
       if (t.done) { t.kept = true; next.push(t); return; }            // 이미 완료한 기록은 남긴다
       if (t.user || t.manual) { next.push(t); return; }                 // 직접 추가·직접 미룬 항목은 유지
-      // 옛 앱에서 자동으로 넘어온 이월 사본(직접 옮긴 것이 아님)은 그 날 새 계획에 없으면 정리 표시
-      // 일정에서 빠진 미완료 항목은 지우지 않고 '정리' 표시만 남긴다 (기록 보존)
+      // 아직 오지 않은 날의 옛 계획 항목은 기록이 아니라 계획이므로 목록에서 걷어낸다
+      if (ds > TODAY) return;
+      // 오늘 화면에서 보이던 미완료 항목(옛 DAY 07, 자동 이월 사본)은 지우지 않고 정리 표시만 남긴다
       t.closed = true;
       t.closedAt = isoNow();
       if (!t.closedReason) t.closedReason = '일정 변경(' + SCHEDULE_VERSION + ')';
@@ -841,6 +842,14 @@ function weekStats(anchor) {
     ['math', 'medt', 'edu'].forEach(function (k) { per[k].goal += dayPlan(ds).goal[k]; per[k].act += a[k]; });
   });
   return { days: days, goal: goal, act: act, per: per, future: future, futureGoal: futureGoal, start: days[0], end: days[6] };
+}
+function nextPlanFor(sub) {
+  const days = Object.keys(SCHEDULE).filter(function (d) { return d >= TODAY; }).sort();
+  for (let i = 0; i < days.length; i++) {
+    const g = dayPlan(days[i]).goal[sub];
+    if (g > 0) return { ds: days[i], goal: g };
+  }
+  return null;
 }
 function lastStudyDate(sub) {
   let last = null;
@@ -921,10 +930,13 @@ function buildDiag() {
     if (!worst || r < worst.r) worst = { k: k, r: r, g: per[k].g, a: per[k].a };
   });
   if (worst) {
-    out.push({ tone: 'warn', icon: '📊', title: '최근 7일 ' + subName(worst.k) + ' ' + worst.a + '분 / 목표 ' + worst.g + '분 (' + pct(worst.a, worst.g) + '%)',
-      body: worst.r < 0.5
-        ? subName(worst.k) + '이 가장 밀렸어요. 오늘 ' + (worst.k === 'math' ? 'DAY 06 1단원 30분' : '20~30분') + '만 채워도 7일 균형이 확 좋아져요.'
-        : '과목 균형은 나쁘지 않아요. 이번 주 남은 날에 ' + subName(worst.k) + '을 조금 더 얹으면 좋아요.' });
+    const nx = nextPlanFor(worst.k);
+    let body;
+    if (worst.r >= 0.5) body = '과목 균형은 나쁘지 않아요. 이번 주 남은 날에 ' + subName(worst.k) + '을 조금 더 얹으면 좋아요.';
+    else if (plan.goal[worst.k] > 0) body = subName(worst.k) + '이 가장 밀렸어요. 오늘 ' + plan.goal[worst.k] + '분이 잡혀 있으니 ' + (worst.k === 'math' ? '한 단원만' : '20분만') + ' 채워도 7일 균형이 확 좋아져요.';
+    else if (nx) body = subName(worst.k) + '이 가장 밀렸어요. 오늘은 계획에 없고 ' + mmdd(nx.ds) + '에 ' + nx.goal + '분이 잡혀 있어요 — 그날 몰아서 하면 돼요.';
+    else body = subName(worst.k) + '이 가장 밀렸어요. 이번 주 안에 20~30분만 넣어 보세요.';
+    out.push({ tone: 'warn', icon: '📊', title: '최근 7일 ' + subName(worst.k) + ' ' + worst.a + '분 / 목표 ' + worst.g + '분 (' + pct(worst.a, worst.g) + '%)', body: body });
   }
 
   /* 5) 과목 공백 감지 — 오늘 계획에 있는 과목이거나 4일 이상 비었을 때만 (카드가 넘치지 않게 최대 2개) */
@@ -1053,7 +1065,8 @@ function renderToday() {
   const topDiag = diag.slice(0, 2);
   const cardD = diag.filter(function (d) { return d.tone === 'card'; })[0];
   if (cardD) topDiag.push(cardD);
-  const warnD = diag.filter(function (d) { return d.tone === 'warn' && topDiag.indexOf(d) < 0; })[0];
+  const warnList = diag.filter(function (d) { return d.tone === 'warn' && topDiag.indexOf(d) < 0; });
+  const warnD = warnList.filter(function (d) { return d.title.indexOf('비어') >= 0; })[0] || warnList[0];
   if (warnD && topDiag.length < 4) topDiag.push(warnD);
   document.getElementById('todayDiag').innerHTML = topDiag.map(diagCardHtml).join('');
 
