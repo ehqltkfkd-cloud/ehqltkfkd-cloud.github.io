@@ -70,7 +70,8 @@ button{font-family:inherit;cursor:pointer}
 
 /* ── 코치 노트 ────────────────────────────────────── */
 .coach{background:#fffdf3;border:1px solid #efe6c4;border-radius:16px;padding:12px 14px;margin-bottom:12px}
-.coach-h{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:#7a5b00}
+.coach-h{display:block;font-size:13px;font-weight:900;color:#7a5b00;cursor:pointer;list-style:none}
+.coach summary::-webkit-details-marker{display:none}
 .coach-b{font-size:13.5px;color:#4a4636;margin-top:6px;line-height:1.55}
 
 /* ── 요약 / 모드 ──────────────────────────────────── */
@@ -197,6 +198,17 @@ button{font-family:inherit;cursor:pointer}
 .banner .row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
 .banner button{border:none;background:var(--pri);color:#fff;border-radius:10px;padding:9px;font-size:13px;font-weight:800}
 .banner button.ghost{background:#f1efe7;color:var(--ink)}
+@media (max-width:430px){
+  .wrap{padding:10px 10px 4px}
+  .timerbar{gap:4px;padding:8px 8px}
+  .timerbar select{padding:5px 3px;font-size:12px}
+  .tclock{font-size:17px;min-width:82px}
+  .tbtn{padding:6px 7px;font-size:12px}
+  .card{padding:12px}
+  .task{padding:9px 8px;gap:8px}
+  .mode{padding:6px 1px}
+  .balrow .vv{width:74px;font-size:11px}
+}
 </style>
 </head>
 <body>
@@ -915,15 +927,25 @@ function buildDiag() {
         : '과목 균형은 나쁘지 않아요. 이번 주 남은 날에 ' + subName(worst.k) + '을 조금 더 얹으면 좋아요.' });
   }
 
-  /* 5) 과목 공백 감지 */
+  /* 5) 과목 공백 감지 — 오늘 계획에 있는 과목이거나 4일 이상 비었을 때만 (카드가 넘치지 않게 최대 2개) */
+  const gapList = [];
   ['math', 'medt', 'edu'].forEach(function (k) {
     const last = lastStudyDate(k);
-    if (!last) { out.push({ tone: 'warn', icon: '⏳', title: subName(k) + ' 기록이 아직 없어요', body: '오늘 20~30분부터 시작해 보세요.' }); return; }
-    const gap = daysAgo(last);
-    if (gap >= 2) {
-      out.push({ tone: 'warn', icon: '⏳', title: subName(k) + '이(가) ' + gap + '일째 비어 있어요',
-        body: '마지막 기록은 ' + mmdd(last) + '. 오늘 ' + (k === 'math' ? 'DAY 06 1단원 30분' : '20분') + '부터 다시 붙이면 흐름이 끊기지 않아요.' });
+    if (!last) {
+      if (plan.goal[k] > 0) gapList.push({ k: k, gap: 99, last: null });
+      return;
     }
+    const gap = daysAgo(last);
+    if (gap >= 2 && (plan.goal[k] > 0 || gap >= 4)) gapList.push({ k: k, gap: gap, last: last });
+  });
+  gapList.sort(function (a, b) { return b.gap - a.gap; }).slice(0, 2).forEach(function (x) {
+    const k = x.k;
+    if (!x.last) {
+      out.push({ tone: 'warn', icon: '⏳', title: subName(k) + ' 기록이 아직 없어요', body: '오늘 20~30분부터 시작해 보세요.' });
+      return;
+    }
+    out.push({ tone: 'warn', icon: '⏳', title: subName(k) + '이 ' + x.gap + '일째 비어 있어요',
+      body: '마지막 기록은 ' + mmdd(x.last) + '. 오늘 ' + (k === 'math' ? 'DAY 06 1단원 30분' : '20분') + '부터 다시 붙이면 흐름이 끊기지 않아요.' });
   });
 
   /* 6) 복습 대기 카드 */
@@ -952,10 +974,16 @@ function buildDiag() {
   if (w.goal > 0) {
       const remain = Math.max(0, w.goal - w.act);
     const after = Math.max(1, 7 - (daysAgo(w.start) + 1));
+    let wdLeft = 0, weLeft = 0;
+    w.days.forEach(function (ds) {
+      if (ds < TODAY) return;
+      const g = dayPlan(ds).totalGoal;
+      if (dowOf(ds) === 0 || dowOf(ds) === 6) weLeft += g; else wdLeft += g;
+    });
     out.push({ tone: 'info', icon: '🗓', title: '이번 주 ' + w.act + '분 / ' + w.goal + '분 (' + pct(w.act, w.goal) + '%)',
       body: remain > 0
-        ? '남은 ' + after + '일(오늘 포함)에 ' + remain + '분' +
-          (w.futureGoal > 0 ? '. 주말 계획이 ' + w.futureGoal + '분이라 평일 ' + Math.round((w.goal - w.futureGoal) / 5) + '분씩만 지켜도 주간 목표에 닿아요.' : '이에요.')
+        ? '남은 ' + after + '일(오늘 포함)에 ' + remain + '분 — 평일 ' + wdLeft + '분, 주말 ' + weLeft + '분이에요.' +
+          (weLeft > 0 ? ' 평일 60~70분을 지키고 주말에 몰아 쓰는 구성이에요.' : '')
         : '이번 주 목표를 이미 채웠어요. 남는 시간은 복습·오답에 쓰면 좋아요.' });
   }
 
@@ -1032,7 +1060,7 @@ function renderToday() {
   /* 코치 노트 */
   const note = COACH_NOTES[TODAY];
   document.getElementById('todayCoach').innerHTML = note
-    ? '<div class="coach"><div class="coach-h">📌 ' + esc(note.title) + '</div><div class="coach-b">' + esc(note.text) + '</div></div>'
+    ? '<details class="coach"><summary class="coach-h">📌 ' + esc(note.title) + ' <span class="sm">(눌러서 보기)</span></summary><div class="coach-b">' + esc(note.text) + '</div></details>'
     : '';
 
   /* 요약: 모드 + 오늘 목표/실제 + 과목별 진행 */
@@ -1198,7 +1226,8 @@ function unitLinked(id) {
     (st.days[ds].tasks || []).forEach(function (t) {
       if (!t || t.closed) return;
       const us = Array.isArray(t.unit) ? t.unit : (t.unit ? [t.unit] : []);
-      if (us.indexOf(id) >= 0) out.push({ ds: ds, t: t });
+      const hit = us.some(function (u) { return u === id || u.indexOf(id + '-') === 0; });
+      if (hit) out.push({ ds: ds, t: t });
     });
   });
   return out;
