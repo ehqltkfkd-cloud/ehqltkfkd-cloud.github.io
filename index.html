@@ -678,8 +678,12 @@ function normalizeV3(raw) {
 }
 
 let st;
-try { st = migrateState(JSON.parse(localStorage.getItem(STORE_KEY) || 'null')); }
-catch (e) { st = blankState(); }
+let justMigrated = false;
+try {
+  const __raw = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+  justMigrated = !!(__raw && __raw.v !== 3);
+  st = migrateState(__raw);
+} catch (e) { st = blankState(); }
 if (!st || typeof st !== 'object') st = blankState();
 
 function save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(st)); } catch (e) {} }
@@ -735,7 +739,7 @@ function applySchedule() {
       const day = ensureDay(ds);
       if (!day.tasks.length) day.tasks = SCHEDULE[ds].tasks.map(makeSchedTask);
     });
-    return 0;
+    return false;
   }
   let moved = 0;
   Object.keys(SCHEDULE).forEach(function (ds) {
@@ -788,6 +792,7 @@ function applySchedule() {
   st.scheduleVersion = SCHEDULE_VERSION;
   syncBaseCards();
   st.cardMetaVersion = CARD_META_VERSION;
+  return true;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -1997,11 +2002,13 @@ function bootToday() {
 }
 
 seedUnits();
-applySchedule();
+const __applied = applySchedule();
 bootToday();
 save();
 render();
 initSync();
+// v3로 옮겼거나 일정이 바뀐 첫 실행은 드라이브 사본도 바로 새 모양으로 맞춰 둔다
+if (justMigrated || __applied) queueSync(1500);
 
 // 켜 둔 사이 날짜가 바뀌면 새 날짜 기준으로 다시 연다 (자정 넘김 기록은 flush 후)
 setInterval(function () {
