@@ -1081,7 +1081,7 @@ function renderToday() {
   const third = cardD || warnD;
   if (third) topDiag.push(third);
   document.getElementById('todayDiag').innerHTML = topDiag.map(diagCardHtml).join('') +
-    '<button class="moreDiag" onclick="goTab(\'prog\')">진단 ' + Math.max(0, diag.length - topDiag.length) + '건 더 보기 →</button>';
+    (diag.length > topDiag.length ? '<button class="moreDiag" onclick="goTab(\'prog\')">진단 ' + (diag.length - topDiag.length) + '건 더 보기 →</button>' : '');
 
   /* 코치 노트 */
   const note = COACH_NOTES[TODAY];
@@ -1617,7 +1617,12 @@ function paintRange(sub, startMs, endMs) {
     day.timeBlocks[ttKey(kp.h, Math.floor(kp.m / 10))] = color;
   }
 }
-function setTimerSub(v) { st.timer.sub = (v === 'medt' || v === 'edu') ? v : 'math'; save(); }
+function setTimerSub(v) {
+  // 과목을 바꾸기 전에 쌓인 초는 원래 과목에 남긴다
+  if (st.timer.running || st.timer.paused) flushTimer();
+  st.timer.sub = (v === 'medt' || v === 'edu') ? v : 'math';
+  save(); syncT();
+}
 function flushTimer() {
   const t = st.timer;
   if (!t || !(t.sec > 0)) return;
