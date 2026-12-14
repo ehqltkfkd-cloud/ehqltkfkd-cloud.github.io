@@ -553,7 +553,7 @@ function blankState() {
     units: {},                // unitId → { status, manual }
     cardSub: 'ALL', cardType: 'ALL', cIdx: 0, cShow: false,
     requeue: { date: TODAY, ids: [] }, archOpen: [],
-    timer: { running: false, paused: false, sub: 'math', mode: 'stop', sec: 0, left: 0, lastTick: null, date: TODAY, blockStart: null },
+    timer: { running: false, paused: false, sub: 'math', mode: 'stop', sec: 0, sessionSec: 0, left: 0, lastTick: null, date: TODAY, blockStart: null },
     ui: { lastSub: 'math', ttOpen: false, showClosed: false },
     migrated: null
   };
@@ -1684,6 +1684,7 @@ function toast(msg) {
    타이머 (50분 집중 · 10분 휴식 · 10분 칸 자동 색칠)
    ═══════════════════════════════════════════════════════════════════════════ */
 const FOCUS_MS = 50 * 60 * 1000, BREAK_MS = 10 * 60 * 1000;
+const STALE_MS = 12 * 60 * 60 * 1000;   // 12시간 넘게 방치된 타이머는 흐른 시간을 버린다
 function durationOf(m) { return m === 'break' ? BREAK_MS : m === 'focus' ? FOCUS_MS : 0; }
 function kstParts(ms) { const d = new Date(ms + 9 * 3600 * 1000); return { ds: d.toISOString().slice(0, 10), h: d.getUTCHours(), m: d.getUTCMinutes() }; }
 function paintRange(sub, startMs, endMs) {
@@ -1708,16 +1709,20 @@ function flushTimer() {
   const day = ensureDay(t.date || TODAY);
   if (t.mode !== 'break') day.seconds[t.sub] = num(day.seconds[t.sub]) + t.sec;
   t.sec = 0;
-  if (t.blockStart) { paintRange(t.sub, t.blockStart, Date.now()); t.blockStart = null; }
+  // 아직 달리는 중이면 타임테이블 칸을 지금부터 다시 이어 칠한다 (백그라운드·앱 전환 뒤에도 안 끊기게)
+  if (t.blockStart) { paintRange(t.sub, t.blockStart, Date.now()); t.blockStart = t.running ? Date.now() : null; }
   day.updatedAt = isoNow();
 }
 function tick() {
   const t = st.timer;
   if (!t || !t.running) return;
   const now = Date.now();
+  if (!t.lastTick) { t.lastTick = now; return; }
   const d = Math.floor((now - t.lastTick) / 1000);
   if (d < 1) return;
   t.sec += d; t.lastTick += d * 1000;
+  // 세션 시계 — 1분마다 day.seconds로 적립해도 여기서는 계속 흐른다 (정지할 때만 0)
+  t.sessionSec = num(t.sessionSec) + d;
   if (t.mode === 'focus' || t.mode === 'break') {
     t.left = num(t.left) - d * 1000;
     if (t.left <= 0) { finishCountdown(); return; }
@@ -1751,7 +1756,7 @@ function syncT() {
   if (sel) sel.value = t.sub || 'math';
   const countdown = (t.mode === 'focus' || t.mode === 'break');
   const clock = document.getElementById('tClock');
-  if (clock) clock.textContent = countdown ? fmtClock(Math.ceil(Math.max(0, num(t.left)) / 1000)) + (t.mode === 'break' ? ' ☕' : ' 🎯') : fmtClock(num(t.sec));
+  if (clock) clock.textContent = countdown ? fmtClock(Math.ceil(Math.max(0, num(t.left)) / 1000)) + (t.mode === 'break' ? ' ☕' : ' 🎯') : fmtClock(num(t.sessionSec));
   const bs = document.getElementById('bStart'), bp = document.getElementById('bPause'), br = document.getElementById('bResume'), bt = document.getElementById('bStop');
   if (bs) bs.classList.toggle('hidden', t.running || t.paused);
   if (bp) bp.classList.toggle('hidden', !t.running);
@@ -1765,6 +1770,7 @@ function tStart() {
   if (t.running) return;
   t.sub = document.getElementById('tSub').value || t.sub;
   t.running = true; t.paused = false; t.lastTick = Date.now();
+  t.sessionSec = 0;   // 새 세션은 0부터
   if (t.mode !== 'break') t.blockStart = Date.now();
   if (t.mode !== 'stop' && num(t.left) <= 0) t.left = durationOf(t.mode);
   save(); syncT();
@@ -1787,7 +1793,7 @@ function tStop() {
   const t = st.timer;
   if (t.running) tick();
   flushTimer();
-  st.timer = Object.assign({}, t, { running: false, paused: false, sec: 0, left: durationOf(t.mode), lastTick: null, blockStart: null, date: TODAY });
+  st.timer = Object.assign({}, t, { running: false, paused: false, sec: 0, sessionSec: 0, left: durationOf(t.mode), lastTick: null, blockStart: null, date: TODAY });
   save(); queueSync(); syncT(); render();
 }
 function toggleFocus() {
@@ -1802,7 +1808,7 @@ function finishCountdown() {
   const wasFocus = t.mode === 'focus';
   t.running = false; t.paused = false;
   flushTimer();
-  t.sec = 0; t.left = durationOf(t.mode); t.lastTick = null; t.blockStart = null;
+  t.sec = 0; t.sessionSec = 0; t.left = durationOf(t.mode); t.lastTick = null; t.blockStart = null;
   save(); queueSync(); syncT(); render();
   notifyCountdown(wasFocus);
 }
@@ -1815,8 +1821,8 @@ function notifyCountdown(wasFocus) {
   b.classList.remove('hidden');
 }
 function hideBanner() { document.getElementById('focusBanner').classList.add('hidden'); }
-function startBreak2() { hideBanner(); st.timer.mode = 'break'; st.timer.left = BREAK_MS; st.timer.running = true; st.timer.paused = false; st.timer.lastTick = Date.now(); st.timer.blockStart = null; st.timer.sec = 0; save(); syncT(); }
-function startFocus2() { hideBanner(); st.timer.mode = 'focus'; st.timer.left = FOCUS_MS; st.timer.running = true; st.timer.paused = false; st.timer.lastTick = Date.now(); st.timer.blockStart = Date.now(); st.timer.sec = 0; save(); syncT(); }
+function startBreak2() { hideBanner(); st.timer.mode = 'break'; st.timer.left = BREAK_MS; st.timer.running = true; st.timer.paused = false; st.timer.lastTick = Date.now(); st.timer.blockStart = null; st.timer.sec = 0; st.timer.sessionSec = 0; save(); syncT(); }
+function startFocus2() { hideBanner(); st.timer.mode = 'focus'; st.timer.left = FOCUS_MS; st.timer.running = true; st.timer.paused = false; st.timer.lastTick = Date.now(); st.timer.blockStart = Date.now(); st.timer.sec = 0; st.timer.sessionSec = 0; save(); syncT(); }
 
 /* ═══════════════════════════════════════════════════════════════════════════
    드라이브 동기화 — 기존 Apps Script 그대로 (같은 주소·토큰·payload 모양)
@@ -1982,10 +1988,15 @@ function flushSyncBeacon() {
   } catch (e) {}
 }
 document.addEventListener('visibilitychange', function () {
-  if (document.hidden) { flushTimer(); save(); flushSyncBeacon(); }
-  else if (syncMeta.pending > 0) queueSync(800);
+  if (document.hidden) {
+    if (st.timer && st.timer.running) tick();   // 나가기 직전까지의 초를 먼저 센다
+    flushTimer(); save(); flushSyncBeacon();
+  } else if (syncMeta.pending > 0) queueSync(800);
 });
-window.addEventListener('pagehide', function () { flushTimer(); save(); flushSyncBeacon(); });
+window.addEventListener('pagehide', function () {
+  if (st.timer && st.timer.running) tick();     // 앱 전환·뒤로가기 직전 초까지 저장
+  flushTimer(); save(); flushSyncBeacon();
+});
 
 function initSync() {
   stampAll();
@@ -2062,17 +2073,40 @@ function seedUnits() {
   });
 }
 function bootToday() {
+  if (!st.timer) st.timer = blankState().timer;
+  let t = st.timer;
+  // sessionSec이 없던 예전 저장본은 남아 있는 초에서 이어 받는다
+  if (!(num(t.sessionSec) > 0) && num(t.sec) > 0) t.sessionSec = num(t.sec);
   // 어제 날짜로 열려 있던 타이머는 기록하지 않고 오늘로 당겨 둔다 (자정 넘김 오기록 방지)
-  const t = st.timer;
-  if (!t) st.timer = blankState().timer;
-  if (t && t.date && t.date < TODAY && !t.running && !t.paused) {
+  if (t.date && t.date < TODAY && !t.running && !t.paused) {
     t.date = TODAY; t.sec = 0; t.left = durationOf(t.mode); t.blockStart = null;
   }
-  if (t && t.running) t.lastTick = Date.now();
   if (!['ALL', 'edu', 'medt'].includes(st.cardSub)) st.cardSub = 'ALL';
   if (!['ALL', 'NEW', 'REVIEW'].includes(st.cardType)) st.cardType = 'ALL';
   ensureDay(TODAY);
   if (!st.ui) st.ui = blankState().ui;
+  // 홈 화면·다른 앱을 보고 돌아와 페이지가 새로 열린 경우 — 지나온 시간을 그대로 반영한다
+  t = st.timer;
+  if (!t.running) return;
+  if (!t.lastTick) { t.lastTick = Date.now(); return; }
+  const now = Date.now();
+  if (t.date && t.date < TODAY) {
+    // 자정을 넘긴 타이머: 어제 기록에 이어 붙이지 않고 오늘로 당긴다
+    t.blockStart = null;   // 기록하지 않는 시간이므로 타임테이블도 칠하지 않는다
+    flushTimer();
+    t.date = TODAY; t.sec = 0; t.sessionSec = 0;
+    t.left = durationOf(t.mode);
+    t.blockStart = (t.mode === 'break') ? null : now;   // 오늘 칸은 지금부터
+    t.lastTick = now;
+    return;
+  }
+  const gap = now - t.lastTick;
+  if (gap > STALE_MS) {   // 12시간 넘게 방치 — 흐른 시간은 버리고 지금부터 다시 센다
+    t.lastTick = now;
+    if (t.blockStart) t.blockStart = now;
+    return;
+  }
+  if (gap >= 1000) tick();   // lastTick을 지우지 않고 지나온 초를 sec·sessionSec·day.seconds에 합산
 }
 
 seedUnits();
@@ -2092,7 +2126,9 @@ setInterval(function () {
 document.addEventListener('visibilitychange', function () {
   if (document.hidden) return;
   const now = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
-  if (now !== TODAY) { flushTimer(); save(); location.reload(); }
+  if (now !== TODAY) { flushTimer(); save(); location.reload(); return; }
+  // 홈 화면·PDF 교재 등 다른 앱을 보고 돌아오면 그동안 흐른 시간을 바로 반영
+  if (st.timer && st.timer.running) { tick(); syncT(); render(); }
 });
 </script>
 </body>
