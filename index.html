@@ -640,7 +640,19 @@ let st = JSON.parse(localStorage.getItem('math2028_phone_v2') || 'null') || {
 //      도비가 교재와 대조해 검수. 전공수학 카드는 넣지 않는다. 기존 64장의 복습 이력·지난 날짜 기록은 그대로 보존.
 //   4) 12/13에 남은 교육학 2주차 미완료 3건은 12/19 체크리스트로 옮기고(migrate1213b) 원래 항목은 rolledOverTo로 닫는다.
 //      12/13 '[공통] 1번 학습법 1주 시범 운영 점검'은 이번 3주차 편성으로 대신했으므로 정리 표시만 남긴다.
-const SCHEDULE_VERSION = '2026-12-13b';
+// 2026-12-14a(2026-12-14 현주님 지적 — 3주차 체크리스트·과목별 진도(topics)·목표 시간(tgMin)·모드 라벨이 따로 놈):
+//   1) SCHEDULE의 날짜마다 goal{edu, medt, math}을 둘 수 있게 하고, tgMin(m, dateStr)이 그 날짜의 기본 모드와 같은 모드일 때
+//      goal을 먼저 쓴다. 12/14~18(모드 A) 70분 = 전공 40 + 수교론 교재 복습 20 + 암기카드 10,
+//      12/19(모드 B) 340분 = 교육학 200 + 수교론 120 + 전공 20, 12/20(모드 B) 320분 = 교육학 150 + 수교론 150 + 전공 20.
+//      모드를 C·REST 등으로 바꾸면 기존 C/REST 목표를 그대로 따른다(날짜 goal은 그 날 기본 모드에서만).
+//   2) 13b에서 평일 topics.edu에 남아 있던 '암기카드 10분 복습'을 '오늘 없음 (토요일 2주차 마무리)'로 맞춰
+//      교육학 목표 0분·체크리스트 없음과 일치시키고, 수교론 topics에는 체크리스트의 '[암기카드] 수교론 카드 10분 복습'이
+//      이어지도록 '+ 수교론 암기카드 10분'을 붙인다.
+//   3) 모드 버튼의 '계획 N분'은 MODE_DEFS의 고정값(90·360·45분) 대신 그 날짜의 tgMin 합으로 그린다(날짜별 goal 반영).
+//   4) 학습 기록(seconds·timeBlocks·완료 체크·암기카드 이력·컨디션·회고)은 그대로 보존한다.
+//   5) 12/14 오늘 화면에 12/12→12/13→12/14 자동 이월로 겹쳐 있던 교육학 2주차 3건·'[공통] 1주 시범 운영 점검' 사본을
+//      정리한다(migrate1214a) — 3건은 12/19 체크리스트로 넘김 표시, 점검은 13b에서 종결한 항목이라 종결 표시만.
+const SCHEDULE_VERSION = '2026-12-14a';
 const SCHEDULE = {
   '2026-12-01': {
     mode: 'REST',
@@ -849,10 +861,11 @@ const SCHEDULE = {
   //    주말: 교육학 2주차 미완료 3건 → 수교론 3주차(문제해결·추론과 증명·의사소통과 연결성) → 교육학 3주차(수업이론·수업모형)
   '2026-12-14': {
     mode: 'A',
+    goal: { edu: 0, medt: 30, math: 40 },          // 70분 = 전공 40 + 수교론 교재 복습 20 + 암기카드 10
     order: '1순위 전공수학(DAY 07 1단원) → 2순위 수교론 2주차 교재 복습(브루너) → 3순위 암기카드 10분',
     topics: {
-      edu: '암기카드 10분 복습',
-      medt: '2주차 교재 복습 — 브루너(EIS·지식의 구조·발견학습)',
+      edu: '오늘 없음 (토요일 2주차 마무리)',
+      medt: '2주차 교재 복습 — 브루너(EIS·지식의 구조·발견학습) + 수교론 암기카드 10분',
       math: 'DAY 07 1단원(이차잉여의 정의·오일러 판정법) 정독'
     },
     checklist: [
@@ -863,10 +876,11 @@ const SCHEDULE = {
   },
   '2026-12-15': {
     mode: 'A',
+    goal: { edu: 0, medt: 30, math: 40 },          // 70분 = 전공 40 + 수교론 교재 복습 20 + 암기카드 10
     order: '1순위 전공수학(DAY 07 1단원 예제) → 2순위 수교론 2주차 교재 복습(딘즈) → 3순위 암기카드 10분',
     topics: {
-      edu: '암기카드 10분 복습',
-      medt: '2주차 교재 복습 — 딘즈(놀이학습 6단계·두 다양성 원리)',
+      edu: '오늘 없음 (토요일 2주차 마무리)',
+      medt: '2주차 교재 복습 — 딘즈(놀이학습 6단계·두 다양성 원리) + 수교론 암기카드 10분',
       math: 'DAY 07 1단원 대표 예제·연습 1~2문항'
     },
     checklist: [
@@ -877,10 +891,11 @@ const SCHEDULE = {
   },
   '2026-12-16': {
     mode: 'A',
+    goal: { edu: 0, medt: 30, math: 40 },          // 70분 = 전공 40 + 수교론 교재 복습 20 + 암기카드 10
     order: '1순위 전공수학(DAY 07 2단원) → 2순위 수교론 2주차 교재 복습(오수벨·가네) → 3순위 암기카드 10분',
     topics: {
-      edu: '암기카드 10분 복습',
-      medt: '2주차 교재 복습 — 오수벨(선행조직자)·가네(학습위계)',
+      edu: '오늘 없음 (토요일 2주차 마무리)',
+      medt: '2주차 교재 복습 — 오수벨(선행조직자)·가네(학습위계) + 수교론 암기카드 10분',
       math: 'DAY 07 2단원(르장드르 기호의 정의·성질) 정독'
     },
     checklist: [
@@ -891,10 +906,11 @@ const SCHEDULE = {
   },
   '2026-12-17': {
     mode: 'A',
+    goal: { edu: 0, medt: 30, math: 40 },          // 70분 = 전공 40 + 수교론 교재 복습 20 + 암기카드 10
     order: '1순위 전공수학(DAY 07 2단원 예제 + 3단원 개관) → 2순위 수교론 2주차 교재 복습(반힐레) → 3순위 암기카드 10분',
     topics: {
-      edu: '암기카드 10분 복습',
-      medt: '2주차 교재 복습 — 반힐레(5수준·5단계)',
+      edu: '오늘 없음 (토요일 2주차 마무리)',
+      medt: '2주차 교재 복습 — 반힐레(5수준·5단계) + 수교론 암기카드 10분',
       math: 'DAY 07 2단원 예제 1~2문항 + 3단원(이차상호법칙) 개관'
     },
     checklist: [
@@ -905,10 +921,11 @@ const SCHEDULE = {
   },
   '2026-12-18': {
     mode: 'A',
+    goal: { edu: 0, medt: 30, math: 40 },          // 70분 = 전공 40 + 수교론 교재 복습 20 + 암기카드 10
     order: '1순위 전공수학(DAY 07 3단원 + 문제지 1~2문항) → 2순위 수교론 2주차 교재 복습(프로이덴탈·비교표) → 3순위 암기카드 10분',
     topics: {
-      edu: '암기카드 10분 복습',
-      medt: '2주차 교재 복습 — 프로이덴탈(수학화·안내된 재발명) + 6단원 비교표',
+      edu: '오늘 없음 (토요일 2주차 마무리)',
+      medt: '2주차 교재 복습 — 프로이덴탈(수학화·안내된 재발명) + 6단원 비교표 + 수교론 암기카드 10분',
       math: 'DAY 07 3단원(이차상호법칙) + 문제지 1~2문항'
     },
     checklist: [
@@ -919,6 +936,7 @@ const SCHEDULE = {
   },
   '2026-12-19': {
     mode: 'B',
+    goal: { edu: 200, medt: 120, math: 20 },       // 340분 — 교육학 2주차 3건이 무게중심, 전공은 오답 보충(필요 시)
     order: '주말 집중(모드 B) — 교육학 2주차 마무리(교재·인출·누적평가) → 수교론 3주차 1단원',
     topics: {
       edu: '2주차 교육심리학 교재 정독·핵심 인출·누적 평가 마무리',
@@ -935,11 +953,12 @@ const SCHEDULE = {
   },
   '2026-12-20': {
     mode: 'B',
+    goal: { edu: 150, medt: 150, math: 20 },       // 320분 — 수교론 2단원·교육학 2단원 고르게, 전공은 오답·정리(필요 시)
     order: '주말 집중(모드 B) — 수교론 3주차 2·3단원 → 교육학 3주차 1·2단원 → 주간 점검',
     topics: {
       edu: '3주차 교육방법 1단원(수업이론·수업설계 모형)·2단원(수업모형) 교재 정독',
       medt: '3주차 2단원(추론과 증명)·3단원(의사소통과 연결성) 교재 정독',
-      math: 'DAY 07(이차잉여·르장드르) 오답·핵심 정리'
+      math: 'DAY 07(이차잉여·르장드르) 오답·핵심 정리 (필요 시 20분)'
     },
     checklist: [
       '[수교론] 3주차 2단원(수학적 추론과 증명) 교재 정독',
@@ -1431,6 +1450,43 @@ function migrate1213b() {
   save();
   return log.moved.length + log.closed.length;
 }
+/* ── 2026-12-14a: 12/14 오늘 화면에 겹쳐 있던 12/12·12/13 이월 사본 정리 ─────────────────
+   13b는 교육학 2주차 미완료 3건을 12/19로 옮겼는데, 그 전에 12/12→12/13→12/14 자동 이월이 사본을 만들어
+   오늘(12/14) 체크리스트에 같은 교육학 3건과 '[공통] 1주 시범 운영 점검'이 미완료로 겹쳐 있었다
+   (교육학 목표 0분·일정과 어긋남). 오늘 사본만 정리하고 원본·학습 기록은 그대로 둔다.
+     · 교육학 2주차 3건(교재 정독·핵심 인출·누적 평가): 12/19 체크리스트에 같은 문구가 있으므로
+       rolledOverTo='2026-12-19'만 붙인다(새 사본은 만들지 않음).
+     · '[공통] 1번 학습법 1주 시범 운영 점검': 13b에서 종결한 항목이므로 closedReason만 남긴다.
+   이미 체크한 항목은 건드리지 않고, 한 번만 돈다(st.mig1214a). */
+const MIG1214A_DATE = '2026-12-14';
+const MIG1214A_TO = '2026-12-19';
+function migrate1214a() {
+  if (st.mig1214a === SCHEDULE_VERSION) return 0;                // 이 일정 버전에서 한 번만
+  if (st.scheduleVersion !== SCHEDULE_VERSION) return 0;          // 새 일정을 적용한 뒤에만
+  st.mig1214a = SCHEDULE_VERSION;
+  const day = st.days && st.days[MIG1214A_DATE];
+  if (!day || !Array.isArray(day.checklist)) { save(); return 0; }
+  const log = { at: isoNow(), version: SCHEDULE_VERSION, moved: [], closed: [] };
+  day.checklist.forEach(function (it) {
+    if (!it || !it.text || it.done) return;
+    if (it.text.indexOf('[교육학] 2주차 교육심리학') === 0 && !it.rolledOverTo) {
+      it.rolledOverTo = MIG1214A_TO;
+      log.moved.push({ date: MIG1214A_DATE, text: it.text, why: '토요일(12/19) 체크리스트로 이동(3주차 편성)' });
+    } else if (it.text.indexOf('[공통] 1번 학습법') === 0 && !it.closedReason) {
+      if (it.rolledOverTo) delete it.rolledOverTo;
+      it.closedReason = '3주차 편성으로 종결(도비)';
+      log.closed.push({ date: MIG1214A_DATE, text: it.text });
+    }
+  });
+  if (log.moved.length || log.closed.length) {
+    if (!Array.isArray(st.cleanupLog)) st.cleanupLog = [];
+    st.cleanupLog.unshift(log);
+    st.cleanupLog = st.cleanupLog.slice(0, 10);
+    touchDay(MIG1214A_DATE);
+  }
+  save();
+  return log.moved.length + log.closed.length;
+}
 /* ── 2026-12-09b: 12/09 기록 1회 정정 (2026-12-09 20:47 현주님 — "플래너가 어제부터 눌러져 있었나봐. 삭제해줘.") ──
    12/08 밤에 켜 둔 타이머가 자정을 넘기면 12/09에 잘못 쌓였다(math 51분·10분칸 00_0~19_5 120개).
    현주님이 알려준 오늘 실제 학습(18:30~20:47, 전공수학 + 암기카드 = 137분 = 8,220초)으로 12/09만 다시 쓰고
@@ -1798,6 +1854,7 @@ ensureCardMeta();
 bootToday();
 migrate1207b();
 migrate1212c();
+migrate1214a();
 save();
 
 function save() { localStorage.setItem('math2028_phone_v2', JSON.stringify(st)); }
@@ -2091,9 +2148,20 @@ function goV(id, btn) {
 // 2026-12-07b: 2주차(2026-12-07~) 평일 1~1.5시간 집중형에 맞춰 목표 시간을 다시 잡는다.
 //   A 90분(전공 80 · 수교 5 · 교육 5) / B 360분(교육 150 · 수교 150 · 전공 60) / C 45분(전공 20 · 수교 15 · 교육 10).
 //   날짜를 함께 받아 2026-12-07 이전(1주차 기록)은 그때의 목표(150·600분)로 계산한다 → 주간 균형이 과거 기록과 어긋나지 않는다.
+//   2026-12-14a: SCHEDULE에 그 날짜의 goal{edu, medt, math}이 있고 요청한 모드가 그 날짜의 기본 모드와 같으면 goal을 먼저 쓴다.
+//     (평일 12/14~18은 70분, 주말 12/19는 340분·12/20은 320분 — 체크리스트·topics와 같은 표에서 나온 숫자)
+//     모드를 C·REST 등으로 바꿨거나 goal이 없는 날짜·모드면 아래 기존 목표를 따른다.
 const MODE_TIME_FROM = '2026-12-07';
+function dayGoalOf(ds) {
+  const sch = (typeof SCHEDULE === 'object' && SCHEDULE) ? SCHEDULE[ds] : null;
+  return (sch && sch.goal) ? sch.goal : null;
+}
 function tgMin(m, dateStr) {
   const ds = dateStr || (typeof st === 'object' && st && st.curDate) || TODAY;
+  const g = dayGoalOf(ds);
+  if (g && m === (SCHEDULE[ds] && SCHEDULE[ds].mode)) {
+    return { edu: g.edu || 0, medt: g.medt || 0, math: g.math || 0 };
+  }
   const v2 = ds >= MODE_TIME_FROM;
   if (m === 'A') return v2 ? {edu:5,  medt:5,   math:80} : {edu:45,  medt:45,  math:60};
   if (m === 'B') return v2 ? {edu:150,medt:150, math:60} : {edu:180, medt:180, math:240};
@@ -2399,7 +2467,7 @@ function render() {
   document.getElementById('modeBtns').innerHTML = MODE_DEFS.map(function (md) {
     const mt = tgMin(md[0], st.curDate);
     const tot = mt.edu + mt.medt + mt.math;
-    return '<button class="mode-btn' + (d.mode === md[0] ? ' active' : '') + '" onclick="setMode(\'' + md[0] + '\')">' +
+    return '<button class="mode-btn' + (d.mode === md[0] ? ' active' : '') + '" title="전공 ' + mt.math + ' · 수교 ' + mt.medt + ' · 교육 ' + mt.edu + '분(이 날짜 기준)" onclick="setMode(\'' + md[0] + '\')">' +
       '<span>' + md[1] + '</span>' +
       (md[0] === 'REST' ? '' : '<span class="mode-min">계획 ' + tot + '분</span>') +
       '</button>';
@@ -2562,7 +2630,7 @@ function render() {
   renderBalance();
   document.getElementById('inExam').value = st.examDate;
   const sv = document.getElementById('schedVer');
-  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/13b: 3주차(12/14~12/20) 편성 — 평일은 전공수학 DAY 07 소단원 1개 + 수교론 2주차 교재 복습 1단원 + 암기카드 10분(60~80분), 주말은 교육학 2주차 마무리 → 수교론 3주차(문제해결·추론과 증명·의사소통) → 교육학 3주차(수업이론·수업모형) · 3주차 암기카드 24장 추가(총 88장) · 교육학 3주차 3단원(교육공학)은 4주차 토요일로';
+  if (sv) sv.textContent = SCHEDULE_VERSION + ' · 12/14a: 3주차 체크리스트·진도·목표 시간 연동 — 날짜마다 goal(목표 시간)을 두어 평일 12/14~18은 모드 A 70분(전공 40·수교론 30·교육학 0), 토 12/19는 340분(교육학 200·수교론 120·전공 20), 일 12/20은 320분(교육학 150·수교론 150·전공 20). 평일 교육학 진도는 \'오늘 없음(토요일 2주차 마무리)\', 수교론은 \'교재 복습 + 암기카드 10분\'으로 체크리스트와 맞추고, 모드 버튼·주간 균형도 같은 날짜 goal로 계산';
   renderSyncStatus();
 }
 
@@ -2580,7 +2648,8 @@ const SUBJECTS = [
   { k: 'medt', n: '수학교육론 (30%)', short: '수교론', cls: 's-medt' },
   { k: 'edu',  n: '교육학 (30%)',   short: '교육학', cls: 's-edu' }
 ];
-const MODE_DEFS = [['A', '모드 A', '90분'], ['B', '모드 B', '360분'], ['C', '모드 C', '45분'], ['REST', '휴식', '']];
+// 모드 버튼의 '계획 N분'은 고정값을 두지 않는다 — 그 날짜의 tgMin(날짜별 goal 반영) 합으로 그린다(2026-12-14a).
+const MODE_DEFS = [['A', '모드 A'], ['B', '모드 B'], ['C', '모드 C'], ['REST', '휴식']];
 const MOOD_DEFS = [['good', '😊 좋음'], ['ok', '😐 보통'], ['tired', '😴 피곤']];
 const CHK_TAG = { math: '[전공수학] ', medt: '[수교론] ', edu: '[교육학] ' };
 
@@ -2894,13 +2963,14 @@ function rCard(id,g){
   st.cShow=false; touchCard(id); save(); queueSync(); render();
 }
 function expJson(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(st,null,2)],{type:'application/json'})); a.download=`math2028_v2_${st.curDate}.json`; a.click(); }
-function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; st.mig1207b=null; st.mig1212c=null; st.dataFix20261209=null; st.dataFix202610a=null; st.dataFix20261213=null; st.mig1213b=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1207b(); migrate1212c(); migrate1206b(); migrate1213b(); applyDataFix20261210(); autoRollover(); applyDataFix20261209(); applyDataFix20261213(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
+function impJson(ev){ const f=ev.target.files[0]; if(!f)return; const r=new FileReader(); r.onload=e=>{ st={...st,...JSON.parse(e.target.result)}; st.mig1206b=null; st.mig1207b=null; st.mig1212c=null; st.dataFix20261209=null; st.dataFix202610a=null; st.dataFix20261213=null; st.mig1213b=null; st.mig1214a=null; adoptHistory = true; applySchedule(); ensureCardMeta(); bootToday(); migrate1207b(); migrate1212c(); migrate1206b(); migrate1213b(); migrate1214a(); applyDataFix20261210(); autoRollover(); applyDataFix20261209(); applyDataFix20261213(); save(); stampAll(); queueSync(); render(); }; r.readAsText(f); }
 // 2026-12-06a: 앱을 열 때, 그리고 켜 둔 사이 날짜가 바뀜 때 미완료 학습을 오늘로 자동 이월한다.
 setInterval(checkDayChange, 60000);
 document.addEventListener('visibilitychange', function () { if (!document.hidden) checkDayChange(); });
 // 2026-12-06b: ① 쌓인 중복 이월 1회 정리 → ② 새 규칙으로 자동 이월(순서를 바꾸면 정리 전 사본이 먼저 눈에 보인다)
 migrate1206b();
 migrate1213b();
+migrate1214a();   // 2026-12-14a: 오늘(12/14)에 겹쳐 있던 12/12·12/13 교육학 이월 사본 정리
 applyDataFix20261210();
 autoRollover();
 applyDataFix20261209();
