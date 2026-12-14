@@ -117,6 +117,10 @@ button{font-family:inherit;cursor:pointer}
 .tagb.etc{background:var(--etc-bg);color:var(--etc-fg)}
 .addbtn{width:100%;border:1.5px dashed var(--line);background:#fcfbf7;color:var(--pri);border-radius:12px;padding:11px;font-size:14px;font-weight:800}
 .closedtoggle{width:100%;border:none;background:none;color:var(--muted);font-size:12px;font-weight:700;padding:8px;text-decoration:underline}
+.closedrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #f2f0e8;color:var(--muted);font-size:12.5px}
+.closedrow:last-child{border-bottom:none}
+.closedrow .cr-t{flex:1 1 auto;min-width:0}
+.undobtn{border:1.5px solid var(--pri);background:#f2f8f9;color:var(--pri);border-radius:9px;font-size:11.5px;font-weight:900;padding:5px 9px;min-height:30px;flex:0 0 auto;white-space:nowrap}
 
 /* ── 진행/균형 ────────────────────────────────────── */
 .balrow{display:flex;align-items:center;gap:8px;margin-top:8px}
@@ -1148,12 +1152,17 @@ function renderToday() {
   });
   if (!any) tHtml += '<div class="card"><div class="sm muted">오늘 할 일이 아직 없어요. 아래에서 추가해 보세요.</div></div>';
   const closed = closedTasks(TODAY);
+  const postponed = closed.filter(function (t) { return !!t.rolledOverTo; });
   tHtml += '<button class="addbtn" onclick="openAdd()">+ 할 일 추가</button>';
   if (closed.length) {
-    tHtml += '<button class="closedtoggle" onclick="toggleClosed()">' + (st.ui.showClosed ? '정리된 항목 접기' : '정리된 항목 ' + closed.length + '건 보기') + '</button>';
+    const pm = postponed.length ? ' (미룬 ' + postponed.length + '건)' : '';
+    tHtml += '<button class="closedtoggle" onclick="toggleClosed()">' + (st.ui.showClosed ? '정리된 항목 접기' : '정리된 항목 ' + closed.length + '건 보기') + pm + '</button>';
     if (st.ui.showClosed) {
       tHtml += '<div class="card" style="margin-top:0">' + closed.map(function (t) {
-        return '<div class="sm" style="padding:5px 0;border-bottom:1px solid #f2f0e8;color:var(--muted)">· ' + esc(t.title) + ' <span style="font-size:11px">— ' + esc(t.closedReason || '정리') + '</span></div>';
+        const undo = t.rolledOverTo
+          ? '<button class="undobtn" onclick="undoPostpone(\'' + t.id + '\')">↩ 미루기 취소</button>' : '';
+        return '<div class="closedrow"><span class="cr-t">· ' + esc(t.title) +
+          ' <span style="font-size:11px">— ' + esc(t.closedReason || '정리') + '</span></span>' + undo + '</div>';
       }).join('') + '</div>';
     }
   }
@@ -1513,8 +1522,73 @@ function postponeTask(id) {
     closed: false, closedReason: '', rolledOverTo: null
   });
   touch(to);
+  st.ui.showClosed = true;      // 방금 미룬 항목이 '정리된 항목'에 바로 보이게 (미루기 취소 버튼)
   closeSheet();
-  afterChange('내일로 미뤘어요 — 내일 목표 ' + dayPlan(to).totalGoal + '분');
+  afterChange('내일로 미뤘어요 — 내일 목표 ' + dayPlan(to).totalGoal + '분 · 정리된 항목에서 취소할 수 있어요');
+}
+
+/* 미루기 취소 — 넘겨 만든 사본을 거둬내고 원래 항목을 원래 날짜로 되돌린다.
+   (오늘 목표·과목 진행바·주간 합계·진단 문장은 render()에서 함께 되돌아간다) */
+function carriedCopiesOf(src, ds, fromDs) {
+  const day = st.days[ds];
+  if (!src || !day || !Array.isArray(day.tasks)) return [];
+  const slug = normSlug(src.title);
+  const srcOrig = src.origId || ((fromDs || TODAY) + '|' + slug);
+  const wantFrom = src.carriedFrom || fromDs || TODAY;
+  return day.tasks.filter(function (x) {
+    if (!x || x === src) return false;
+    if (!x.carriedFrom) return false;                 // 이월로 만들어진 사본만 (그 날의 원래 계획 항목은 건드리지 않는다)
+    if (x.origId && x.origId === srcOrig) return true;
+    // origId가 없는 옛 사본은 제목과 이월 출발일이 모두 같을 때만 맞춘다
+    return normSlug(x.title) === slug && x.carriedFrom === wantFrom;
+  });
+}
+
+/* 사본 하나를 정리한다. 사본이 또 미뤄졌으면 그 뒤 사본부터 거슬러 올라간다. */
+function dropCarried(cp, ds) {
+  let removed = 0, kept = 0;
+  if (cp.rolledOverTo) {
+    carriedCopiesOf(cp, cp.rolledOverTo, ds).forEach(function (x) {
+      const r = dropCarried(x, cp.rolledOverTo);
+      removed += r.removed; kept += r.kept;
+    });
+  }
+  if (cp.done) {
+    // 이미 완료한 사본은 기록이므로 지우지 않고 목록에서만 정리한다(목표·주간 합계에서 빠짐)
+    cp.closed = true;
+    cp.closedReason = '미루기 취소 — 완료 기록만 남김';
+    cp.closedAt = isoNow();
+    cp.rolledOverTo = null;
+    kept += 1;
+    return { removed: removed, kept: kept };
+  }
+  const arr = (st.days[ds] && Array.isArray(st.days[ds].tasks)) ? st.days[ds].tasks : [];
+  const i = arr.indexOf(cp);
+  if (i >= 0) { arr.splice(i, 1); removed += 1; }
+  return { removed: removed, kept: kept };
+}
+
+function undoPostpone(id) {
+  const t = findTask(TODAY, id);
+  if (!t || !t.rolledOverTo) { toast('되돌릴 미루기 기록이 없어요'); return; }
+  const to = t.rolledOverTo;
+  const copies = carriedCopiesOf(t, to, TODAY);
+  if (copies.some(function (x) { return x.done; })) {
+    if (!confirm(mmdd(to) + '에 이미 완료한 항목이 있어요.\n완료 기록은 그대로 남기고 오늘로 되돌릴까요?')) return;
+  }
+  let removed = 0, kept = 0;
+  copies.forEach(function (cp) {
+    const r = dropCarried(cp, to);
+    removed += r.removed; kept += r.kept;
+  });
+  t.closed = false;
+  t.closedReason = '';
+  t.closedAt = null;
+  t.rolledOverTo = null;
+  touch(to);
+  if (!closedTasks(TODAY).length) st.ui.showClosed = false;
+  const tail = kept ? ' · 완료 기록 ' + kept + '건은 남김' : (!copies.length ? ' · 넘긴 날 사본은 이미 없었어요' : '');
+  afterChange('미루기를 취소했어요 — 오늘 목표 ' + dayPlan(TODAY).totalGoal + '분' + tail);
 }
 
 function carryOpen() {
