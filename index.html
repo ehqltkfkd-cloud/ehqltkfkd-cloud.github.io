@@ -308,7 +308,7 @@ button{font-family:inherit;cursor:pointer}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-14b)
+   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-17a)
    설계 원칙: 하나의 데이터 모델(Single Source of Truth)
      · 그 날의 할 일(tasks)이 유일한 계획 데이터다.
      · 과목별 목표 시간 = 그 날 할 일의 estMin 합계 (모드 배율만 적용)
@@ -323,7 +323,7 @@ button{font-family:inherit;cursor:pointer}
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const STORE_KEY = 'math2028_phone_v2';      // 기존 키 그대로 — 안에 v3 구조로 담는다
 const SYNC_META_KEY = 'math2028_sync_v1';
-const SCHEDULE_VERSION = '2026-12-14b';
+const SCHEDULE_VERSION = '2026-12-17a';
 const CARD_META_VERSION = '2026-12-13b';
 const EXAM_DEFAULT = '2027-11-27';
 
@@ -363,13 +363,13 @@ const SCHEDULE = {
     { id: 's1216b', sub: 'medt', title: '2주차 교재 복습 — 오수벨(선행조직자)·가네(학습위계)', estMin: 20, unit: ['medt-W2'] },
     { id: 's1216c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W2'], card: true }
   ]},
-  '2026-12-17': { mode: 'A', note: 'DAY 06 4·5단원', tasks: [
-    { id: 's1217a', sub: 'math', title: 'DAY 06 4·5단원(원시근 판정·합동식) 정독', estMin: 40, unit: ['math-D06-4', 'math-D06-5'] },
+  '2026-12-17': { mode: 'A', note: 'DAY 06 3단원(이월)', tasks: [
+    { id: 's1217a', sub: 'math', title: 'DAY 06 3단원(원시근 정의·존재 조건) 정독', estMin: 40, unit: ['math-D06-3'] },
     { id: 's1217b', sub: 'medt', title: '2주차 교재 복습 — 반힐레(기하 학습 5수준·5단계)', estMin: 20, unit: ['medt-W2'] },
     { id: 's1217c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W2'], card: true }
   ]},
-  '2026-12-18': { mode: 'A', note: 'DAY 06 문제지', tasks: [
-    { id: 's1218a', sub: 'math', title: 'DAY 06 문제지 핵심 2~3문항 풀이', estMin: 40, unit: ['math-D06'] },
+  '2026-12-18': { mode: 'A', note: 'DAY 06 4·5단원', tasks: [
+    { id: 's1218a', sub: 'math', title: 'DAY 06 4·5단원(원시근 판정·합동식) 정독', estMin: 40, unit: ['math-D06-4', 'math-D06-5'] },
     { id: 's1218b', sub: 'medt', title: '2주차 교재 복습 — 프로이덴탈(수학화·안내된 재발명) + 6단원 비교표', estMin: 20, unit: ['medt-W2'] },
     { id: 's1218c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W2'], card: true }
   ]},
@@ -379,7 +379,7 @@ const SCHEDULE = {
     { id: 's1219c', sub: 'edu',  title: '2주차 교육심리학 누적 평가 문제지 풀이', estMin: 70, unit: ['edu-W2'] },
     { id: 's1219d', sub: 'medt', title: '3주차 1단원(수학적 문제해결) 교재 정독', estMin: 90, unit: ['medt-W3-1'] },
     { id: 's1219e', sub: 'medt', title: '3주차 신규 카드 인출(30분)', estMin: 30, unit: ['medt-W3-1'], card: true },
-    { id: 's1219f', sub: 'math', title: 'DAY 06 보충 — 1·2단원 예제 다시 풀기', estMin: 20, unit: ['math-D06-1', 'math-D06-2'] }
+    { id: 's1219f', sub: 'math', title: 'DAY 06 문제지 핵심 2~3문항 풀이', estMin: 30, unit: ['math-D06'] }
   ]},
   '2026-12-20': { mode: 'A', note: '주말 집중 — 수교론·교육학 3주차', tasks: [
     { id: 's1220a', sub: 'medt', title: '3주차 2단원(추론과 증명·의사소통) 교재 정독', estMin: 120, unit: ['medt-W3-2', 'medt-W3-3'] },
