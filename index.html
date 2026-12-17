@@ -323,7 +323,7 @@ button{font-family:inherit;cursor:pointer}
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const STORE_KEY = 'math2028_phone_v2';      // 기존 키 그대로 — 안에 v3 구조로 담는다
 const SYNC_META_KEY = 'math2028_sync_v1';
-const SCHEDULE_VERSION = '2026-12-17b';
+const SCHEDULE_VERSION = '2026-12-18a';
 const CARD_META_VERSION = '2026-12-13b';
 const EXAM_DEFAULT = '2027-11-27';
 
@@ -368,9 +368,9 @@ const SCHEDULE = {
     { id: 's1217b', sub: 'medt', title: '2주차 교재 복습 — 반힐레(기하 학습 5수준·5단계)', estMin: 20, unit: ['medt-W2'] },
     { id: 's1217c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W2'], card: true }
   ]},
-  '2026-12-18': { mode: 'A', note: 'DAY 06 4·5단원', tasks: [
-    { id: 's1218a_r1', sub: 'math', title: 'DAY 06 4·5단원(원시근 판정·합동식) 정독', estMin: 40, unit: ['math-D06-4', 'math-D06-5'] },
-    { id: 's1218b', sub: 'medt', title: '2주차 교재 복습 — 프로이덴탈(수학화·안내된 재발명) + 6단원 비교표', estMin: 20, unit: ['medt-W2'] },
+  '2026-12-18': { mode: 'A', note: 'DAY 06 3단원(이월)', tasks: [
+    { id: 's1218a_r2', sub: 'math', title: 'DAY 06 3단원(원시근 정의·존재 조건) 정독', estMin: 40, unit: ['math-D06-3'] },
+    { id: 's1218b_r2', sub: 'medt', title: '2주차 교재 복습 — 반힐레·프로이덴탈 핵심 정리', estMin: 20, unit: ['medt-W2'] },
     { id: 's1218c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W2'], card: true }
   ]},
   '2026-12-19': { mode: 'A', note: '주말 집중 — 교육학 2주차 마무리 + 수교론 3주차', tasks: [
@@ -379,13 +379,13 @@ const SCHEDULE = {
     { id: 's1219c', sub: 'edu',  title: '2주차 교육심리학 누적 평가 문제지 풀이', estMin: 70, unit: ['edu-W2'] },
     { id: 's1219d', sub: 'medt', title: '3주차 1단원(수학적 문제해결) 교재 정독', estMin: 90, unit: ['medt-W3-1'] },
     { id: 's1219e', sub: 'medt', title: '3주차 신규 카드 인출(30분)', estMin: 30, unit: ['medt-W3-1'], card: true },
-    { id: 's1219f_r1', sub: 'math', title: 'DAY 06 문제지 핵심 2~3문항 풀이', estMin: 30, unit: ['math-D06'] }
+    { id: 's1219f_r2', sub: 'math', title: 'DAY 06 4·5단원(원시근 판정·합동식) 정독', estMin: 40, unit: ['math-D06-4', 'math-D06-5'] }
   ]},
   '2026-12-20': { mode: 'A', note: '주말 집중 — 수교론·교육학 3주차', tasks: [
     { id: 's1220a', sub: 'medt', title: '3주차 2단원(추론과 증명·의사소통) 교재 정독', estMin: 120, unit: ['medt-W3-2', 'medt-W3-3'] },
     { id: 's1220b', sub: 'edu',  title: '3주차 1·2단원(수업이론·수업모형) 교재 정독', estMin: 150, unit: ['edu-W3-1', 'edu-W3-2'] },
     { id: 's1220c', sub: 'medt', title: '3주차 신규 카드 인출(30분)', estMin: 30, unit: ['medt-W3-2'], card: true },
-    { id: 's1220d', sub: 'math', title: 'DAY 06 오답·핵심 정리', estMin: 20, unit: ['math-D06'] }
+    { id: 's1220d_r2', sub: 'math', title: 'DAY 06 문제지 핵심 2~3문항 풀이', estMin: 30, unit: ['math-D06'] }
   ]}
 };
 
