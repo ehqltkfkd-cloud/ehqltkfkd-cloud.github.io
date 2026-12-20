@@ -308,7 +308,7 @@ button{font-family:inherit;cursor:pointer}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-17b)
+   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-20a)
    설계 원칙: 하나의 데이터 모델(Single Source of Truth)
      · 그 날의 할 일(tasks)이 유일한 계획 데이터다.
      · 과목별 목표 시간 = 그 날 할 일의 estMin 합계 (모드 배율만 적용)
@@ -323,8 +323,8 @@ button{font-family:inherit;cursor:pointer}
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const STORE_KEY = 'math2028_phone_v2';      // 기존 키 그대로 — 안에 v3 구조로 담는다
 const SYNC_META_KEY = 'math2028_sync_v1';
-const SCHEDULE_VERSION = '2026-12-19a';
-const CARD_META_VERSION = '2026-12-13b';
+const SCHEDULE_VERSION = '2026-12-20a';
+const CARD_META_VERSION = '2026-12-20a';
 const EXAM_DEFAULT = '2027-11-27';
 
 const SUBJECTS = {
@@ -342,10 +342,13 @@ const MODES = {
   REST: { name: '휴식',   factor: 0,   desc: '오늘 0분' }
 };
 
-/* ── 이번 주 일정 (2026-12-14 ~ 12-20 · 전공수학 DAY 06 재시작) ──────────────
-   현주님: "전공수학 데이6도 교재받고 안했어" (2026-12-14) →
-   이번 주 평일은 DAY 07이 아니라 DAY 06(위수와 원시근) 1~5단원을 나눠 다시 잡고,
-   DAY 07(이차잉여·르장드르)은 DAY 06을 끝낸 다음 주로 넘긴다.
+/* ── 일정 (2026-12-14 ~ 12-27 · 3주차 기록 + 4주차 편성) ────────────────────
+   2026-12-20a(12/20 정규 작업): 3주차(12/14~20)는 540분(교육학 20·수교론 196·전공 324분)으로
+   12/17·18·20이 비었고, 12/19에 전공수학 DAY 06 3단원만 마쳤다.
+   4주차(12/21~27)는 평일 60~70분([전공수학] DAY 06 4·5단원→문제지→충분 연습문제 1·2·3단원
+   + [수교론] 3주차 교재 20분 분할 정독 + [암기카드] 10분)으로 3주차 밀린 분량을 회복하고,
+   토 12/26은 교육학 2주차 3건과 3주차 3단원(교육공학), 일 12/27은 교육학 3주차 1·2단원과
+   4주차 새 진도(교육평가·수학과 교육과정과 평가), 4주차 신규 카드·주간 점검으로 마무리한다.
    할 일의 estMin 합이 그대로 그 날 과목별 목표 시간이 된다.                     */
 const SCHEDULE = {
   '2026-12-14': { mode: 'A', note: 'DAY 06 재시작 — 1단원 가볍게', tasks: [
@@ -387,8 +390,46 @@ const SCHEDULE = {
     { id: 's1220c', sub: 'medt', title: '3주차 신규 카드 인출(30분)', estMin: 30, unit: ['medt-W3-2'], card: true },
     { id: 's1220d_r3', sub: 'math', title: 'DAY 06 4·5단원(원시근 판정·합동식) 정독', estMin: 40, unit: ['math-D06-4', 'math-D06-5'] }
   ]},
-  '2026-12-21': { mode: 'A', note: 'DAY 06 문제지 마무리', tasks: [
-    { id: 's1221a', sub: 'math', title: 'DAY 06 문제지 핵심 2~3문항 풀이', estMin: 30, unit: ['math-D06'] }
+  // ── 4주차(2026-12-21 월 ~ 2026-12-27 일) ───────────────────────────────────────────
+  //    평일 60~70분: [전공수학] DAY 06 마무리 + [수교론] 3주차 교재 20분 분할 정독 + [암기카드] 10분
+  //    토 12/26: 교육학 2주차 마무리 3건 + 3주차 3단원(교육공학) / 일 12/27: 4주차 새 진도(교육평가·수학과 교육과정과 평가)
+  '2026-12-21': { mode: 'A', note: 'DAY 06 4·5단원 + 수교론 3주차 1단원', tasks: [
+    { id: 's1221b', sub: 'math', title: 'DAY 06 4·5단원(원시근 판정·합동식) 정독', estMin: 40, unit: ['math-D06-4', 'math-D06-5'] },
+    { id: 's1221c', sub: 'medt', title: '3주차 1단원(수학적 문제해결) 교재 정독', estMin: 20, unit: ['medt-W3-1'] },
+    { id: 's1221d', sub: 'medt', title: '3주차 신규 카드(12/19분) 인출', estMin: 10, unit: ['medt-W3-1'], card: true }
+  ]},
+  '2026-12-22': { mode: 'A', note: 'DAY 06 문제지 + 수교론 3주차 1단원 마무리', tasks: [
+    { id: 's1222a', sub: 'math', title: 'DAY 06 문제지 핵심 2~3문항 풀이', estMin: 30, unit: ['math-D06'] },
+    { id: 's1222b', sub: 'medt', title: '3주차 1단원(발견술·메타인지) 핵심 정리', estMin: 20, unit: ['medt-W3-1'] },
+    { id: 's1222c', sub: 'medt', title: '3주차 신규 카드(12/20분) 인출', estMin: 10, unit: ['medt-W3-1'], card: true }
+  ]},
+  '2026-12-23': { mode: 'A', note: 'DAY 06 충분 연습 1단원 + 수교론 3주차 2단원', tasks: [
+    { id: 's1223a', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 1단원(01~04)', estMin: 30, unit: ['math-D06-1'] },
+    { id: 's1223b', sub: 'medt', title: '3주차 2단원(수학적 추론과 증명) 교재 정독', estMin: 20, unit: ['medt-W3-2'] },
+    { id: 's1223c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-2'], card: true }
+  ]},
+  '2026-12-24': { mode: 'A', note: 'DAY 06 충분 연습 2단원 + 수교론 3주차 2단원 마무리', tasks: [
+    { id: 's1224a', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 2단원(05~08)', estMin: 30, unit: ['math-D06-2'] },
+    { id: 's1224b', sub: 'medt', title: '3주차 2단원(증명 지도·라카토스 반례) 핵심 정리', estMin: 20, unit: ['medt-W3-2'] },
+    { id: 's1224c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-2'], card: true }
+  ]},
+  '2026-12-25': { mode: 'A', note: 'DAY 06 충분 연습 3단원 + 수교론 3주차 3단원', tasks: [
+    { id: 's1225a', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 3단원(09~12)', estMin: 30, unit: ['math-D06-3'] },
+    { id: 's1225b', sub: 'medt', title: '3주차 3단원(의사소통과 연결성·모델링) 교재 정독', estMin: 20, unit: ['medt-W3-3'] },
+    { id: 's1225c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-3'], card: true }
+  ]},
+  '2026-12-26': { mode: 'A', note: '주말 집중 — 교육학 2주차 마무리 + 3주차 3단원(교육공학)', tasks: [
+    { id: 's1226a', sub: 'edu',  title: '2주차 교육심리학 교재 정독', estMin: 70, unit: ['edu-W2'] },
+    { id: 's1226b', sub: 'edu',  title: '2주차 교육심리학 핵심 인출 연습', estMin: 60, unit: ['edu-W2'] },
+    { id: 's1226c', sub: 'edu',  title: '2주차 교육심리학 누적 평가 문제지 풀이', estMin: 70, unit: ['edu-W2'] },
+    { id: 's1226d', sub: 'edu',  title: '3주차 3단원(교육공학) 교재 정독', estMin: 60, unit: ['edu-W3-3'] }
+  ]},
+  '2026-12-27': { mode: 'A', note: '주말 집중 — 4주차 새 진도(교육평가·수학과 교육과정과 평가)', tasks: [
+    { id: 's1227a', sub: 'edu',  title: '3주차 1·2단원(수업이론·수업모형) 교재 정독', estMin: 100, unit: ['edu-W3-1', 'edu-W3-2'] },
+    { id: 's1227b', sub: 'edu',  title: '4주차 교육평가 교재 정독', estMin: 80, unit: ['edu-W4-1', 'edu-W4-2', 'edu-W4-3'] },
+    { id: 's1227c', sub: 'medt', title: '4주차 수학과 교육과정과 평가 교재 정독', estMin: 80, unit: ['medt-W4-1', 'medt-W4-2', 'medt-W4-3'] },
+    { id: 's1227d', sub: 'medt', title: '4주차 신규 카드 24장 인출', estMin: 30, unit: ['edu-W4-1', 'medt-W4-1'], card: true },
+    { id: 's1227e', sub: 'etc',  title: '4주차 주간 점검·회고(평일 분량·남은 DAY 06 연습문제 확인)', estMin: 10, unit: null }
   ]}
 };
 
@@ -403,14 +444,20 @@ const UNITS = [
   { id: 'math-D07', sub: 'math', name: 'DAY 07 이차잉여·르장드르 기호', note: 'DAY 06을 끝낸 다음 주로', seed: 'wait' },
   { id: 'medt-W1', sub: 'medt', name: '1주차 수학교육사·수리철학·피아제', seed: 'done' },
   { id: 'medt-W2', sub: 'medt', name: '2주차 수학교육심리 (브루너·딘즈·오수벨·가네·반힐레·프로이덴탈)', note: '주중 20분씩 나눠 복습 중', seed: 'doing' },
-  { id: 'medt-W3-1', sub: 'medt', name: '3주차 1단원 수학적 문제해결', seed: 'todo' },
-  { id: 'medt-W3-2', sub: 'medt', name: '3주차 2단원 추론과 증명', seed: 'todo' },
-  { id: 'medt-W3-3', sub: 'medt', name: '3주차 3단원 의사소통과 연결성', seed: 'todo' },
+  { id: 'medt-W3-1', sub: 'medt', name: '3주차 1단원 수학적 문제해결', note: '4주차 평일 20분 분할', seed: 'todo' },
+  { id: 'medt-W3-2', sub: 'medt', name: '3주차 2단원 추론과 증명', note: '4주차 평일 20분 분할', seed: 'todo' },
+  { id: 'medt-W3-3', sub: 'medt', name: '3주차 3단원 의사소통과 연결성', note: '4주차 평일 20분', seed: 'todo' },
   { id: 'edu-W1', sub: 'edu', name: '1주차 교육과정·교육의 이해', seed: 'done' },
-  { id: 'edu-W2', sub: 'edu', name: '2주차 교육심리학', note: '교재 정독·핵심 인출·누적 평가 3건이 12/19로', seed: 'doing' },
-  { id: 'edu-W3-1', sub: 'edu', name: '3주차 1단원 수업이론', seed: 'wait' },
-  { id: 'edu-W3-2', sub: 'edu', name: '3주차 2단원 수업모형', seed: 'wait' },
-  { id: 'edu-W3-3', sub: 'edu', name: '3주차 3단원 교육공학', note: '4주차 토요일로', seed: 'wait' }
+  { id: 'edu-W2', sub: 'edu', name: '2주차 교육심리학', note: '교재 정독·핵심 인출·누적 평가 3건이 12/26로', seed: 'doing' },
+  { id: 'edu-W3-1', sub: 'edu', name: '3주차 1단원 수업이론', note: '4주차 일요일(12/27)로', seed: 'wait' },
+  { id: 'edu-W3-2', sub: 'edu', name: '3주차 2단원 수업모형', note: '4주차 일요일(12/27)로', seed: 'wait' },
+  { id: 'edu-W3-3', sub: 'edu', name: '3주차 3단원 교육공학', note: '4주차 토요일(12/26)로', seed: 'wait' },
+  { id: 'edu-W4-1', sub: 'edu', name: '4주차 1단원 교육평가의 이해와 유형', seed: 'wait' },
+  { id: 'edu-W4-2', sub: 'edu', name: '4주차 2단원 교육평가 모형과 평가 도구의 양호도', seed: 'wait' },
+  { id: 'edu-W4-3', sub: 'edu', name: '4주차 3단원 수행평가·정의적 평가와 문항 제작', seed: 'wait' },
+  { id: 'medt-W4-1', sub: 'medt', name: '4주차 1단원 수학과 교육과정의 변천', seed: 'wait' },
+  { id: 'medt-W4-2', sub: 'medt', name: '4주차 2단원 2022 개정 수학과 교육과정', seed: 'wait' },
+  { id: 'medt-W4-3', sub: 'medt', name: '4주차 3단원 수학 학습 평가', seed: 'wait' }
 ];
 const UNIT_STATUS = {
   done:  { label: '완료',    cls: 'st-done',  next: 'todo' },
@@ -424,6 +471,10 @@ const COACH_NOTES = {
   '2026-12-14': {
     title: '이번 주 총평 (도비)',
     text: '2주차는 누적 2,672분(교육학 529 · 수교론 963 · 전공 1,180분)으로 잘 채웠어요. 다만 교육학 2주차 3건(교재 정독·핵심 인출·누적 평가)이 0분으로 남아 12/19로 넘겼고, 전공수학은 12/10 DAY 06 1단원 이후 이틀 비었어요. 그래서 이번 주는 DAY 07로 넘어가지 않고 DAY 06을 다섯 조각으로 나눠 다시 잡았습니다. 평일은 60~70분만 지키고, 주말 660분은 교육학·수교론 3주차에 쓰는 구성이에요.'
+  },
+  '2026-12-21': {
+    title: '이번 주 총평 (도비)',
+    text: '3주차(12/14~20)는 540분(교육학 20 · 수교론 196 · 전공 324분)이에요. 12/17·18은 0분이었고 12/19에는 전공수학 DAY 06 3단원만 마쳤어요. 그래서 3주차 교육학(2주차 3건·3주차 교재)과 수교론 3주차 교재는 이번 주로 넘겼습니다. 평일은 60~70분으로 DAY 06 4·5단원→문제지→단원별 충분 연습문제 1·2·3단원을 풀며 마무리하고, 수교론 3주차 교재를 20분씩 다섯 조각으로 나눠 읽어요. 토요일은 교육학 2주차 3건과 3단원(교육공학), 일요일은 교육학 3주차 1·2단원과 4주차 새 진도(교육평가·수학과 교육과정과 평가)를 시작합니다.'
   }
 };
 
@@ -800,6 +851,70 @@ function applySchedule() {
   syncBaseCards();
   st.cardMetaVersion = CARD_META_VERSION;
   return true;
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   cleanup1220a — 3주차(12/16~12/20)에 남은 미완료 항목 정리 (2026-12-20 정규 작업)
+   3주차에 못 한 항목은 4주차 SCHEDULE(12/21~12/27)에 새 id로 다시 잡았다.
+   지난 날짜(오늘 이전)에 아직 열려 있는 미완료 항목은 '이월 정리'로 닫아
+   '이전 날짜 미완료' 경고와 단원 진도 중복 집계에서 빠지게 한다.
+   · 완료한 항목·직접 추가·직접 미룬 항목은 건드리지 않는다.
+   · 오늘(TODAY)과 앞날은 건드리지 않는다 — 12/20 밤에 열어도 오늘 목록은 그대로 남는다.
+   · 12/20이 지난 뒤 한 번만 표시한다(st.cleanup1220a).
+   ═══════════════════════════════════════════════════════════════════════════ */
+const C1220A_DAYS = ['2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20'];
+function c1220aTarget(ds, title) {
+  const t = String(title || '');
+  if (ds <= '2026-12-18') {
+    if (/^DAY 06 3단원/.test(t)) return '2026-12-19';
+    if (/^2주차 교재 복습/.test(t)) return '';              // 4주차 편성에서 제외
+    if (/^수교론 카드 10분 복습/.test(t)) return '2026-12-21';
+    return null;
+  }
+  if (ds === '2026-12-19') {
+    if (/^2주차 교육심리학/.test(t)) return '2026-12-26';
+    if (/^3주차 1단원/.test(t)) return '2026-12-21';
+    if (/^3주차 신규 카드\(12\/19분\)/.test(t)) return '2026-12-21';
+    return null;
+  }
+  if (ds === '2026-12-20') {
+    if (/^3주차 2단원/.test(t)) return '2026-12-23';
+    if (/^3주차 1·2단원/.test(t)) return '2026-12-27';
+    if (/^3주차 신규 카드\(12\/20분\)/.test(t)) return '2026-12-22';
+    if (/^DAY 06 4·5단원/.test(t)) return '2026-12-21';
+    return null;
+  }
+  return null;
+}
+function cleanup1220a() {
+  if (st.cleanup1220a === SCHEDULE_VERSION) return 0;
+  if (st.scheduleVersion !== SCHEDULE_VERSION) return 0;
+  let moved = 0;
+  C1220A_DAYS.forEach(function (ds) {
+    if (ds >= TODAY) return;                                  // 오늘·앞날은 건드리지 않는다
+    const day = st.days && st.days[ds];
+    if (!day || !Array.isArray(day.tasks)) return;
+    let touched = 0;
+    day.tasks.forEach(function (t) {
+      if (!t || t.done || t.closed || t.user || t.manual) return;
+      const to = c1220aTarget(ds, t.title);
+      if (to === null) return;                                // 규칙에 없는 항목은 그대로 둔다
+      t.closed = true;
+      t.closedAt = isoNow();
+      if (to) {
+        t.rolledOverTo = to;
+        t.closedReason = parseInt(to.slice(5, 7), 10) + '/' + parseInt(to.slice(8, 10), 10) + '로 이월(도비)';
+      } else {
+        t.closedReason = '4주차 편성에서 제외(도비)';
+      }
+      moved += 1; touched += 1;
+    });
+    if (touched) day.updatedAt = isoNow();
+  });
+  if (TODAY > '2026-12-20') st.cleanup1220a = SCHEDULE_VERSION;
+  if (moved) save();
+  return moved;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -2114,12 +2229,13 @@ function bootToday() {
 
 seedUnits();
 const __applied = applySchedule();
+const __cleaned = cleanup1220a();
 bootToday();
 save();
 render();
 initSync();
 // v3로 옮겼거나 일정이 바뀐 첫 실행은 드라이브 사본도 바로 새 모양으로 맞춰 둔다
-if (justMigrated || __applied) queueSync(1500);
+if (justMigrated || __applied || __cleaned) queueSync(1500);
 
 // 켜 둔 사이 날짜가 바뀌면 새 날짜 기준으로 다시 연다 (자정 넘김 기록은 flush 후)
 setInterval(function () {
