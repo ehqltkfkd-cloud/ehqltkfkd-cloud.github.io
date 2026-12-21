@@ -308,22 +308,23 @@ button{font-family:inherit;cursor:pointer}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-20b)
+   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-21a)
    설계 원칙: 하나의 데이터 모델(Single Source of Truth)
      · 그 날의 할 일(tasks)이 유일한 계획 데이터다.
      · 과목별 목표 시간 = 그 날 할 일의 estMin 합계 (모드 배율만 적용)
      · 오늘 화면에서 할 일을 추가·수정·삭제·미루기 하면
        목표 시간 · 과목별 진행바 · 주간 균형 · 진단 · 진도가 그 자리에서 함께 바뀐다.
      · 기록(학습 초·10분 칸·완료 체크·컨디션·회고·암기카드 이력)은 절대 지우지 않는다.
-     · 일회성 데이터 패치(applyDataFix…)는 없다. 예전 기록은 마이그레이션에서 한 번만
-       옮겨 담고, JSON 복원 때도 아무것도 다시 덮어쓰지 않는다.
+     · 예전 기록은 마이그레이션에서 한 번만 옮겨 담고, JSON 복원 때도 아무것도 다시 덮어쓰지 않는다.
+     · 2026-12-21a의 타이머 기록 정정(applyTimerReset20261221)만 예외로, st.timerReset20261221
+       플래그로 한 번만 실행하고 12/20·12/21의 학습 초·시간표만 비운다(나머지 기록은 그대로).
    ═══════════════════════════════════════════════════════════════════════════ */
 'use strict';
 
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const STORE_KEY = 'math2028_phone_v2';      // 기존 키 그대로 — 안에 v3 구조로 담는다
 const SYNC_META_KEY = 'math2028_sync_v1';
-const SCHEDULE_VERSION = '2026-12-20b';
+const SCHEDULE_VERSION = '2026-12-21a';
 const CARD_META_VERSION = '2026-12-20b';
 const EXAM_DEFAULT = '2027-11-27';
 
@@ -939,6 +940,47 @@ function cleanup1220a() {
   if (TODAY > '2026-12-20') st.cleanup1220a = SCHEDULE_VERSION;
   if (moved) save();
   return moved;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   timerReset20261221 — 12/20·12/21 잘못 누적된 타이머 기록 초기화 (2026-12-21a)
+   2026-12-21 현주님: "내가 어제 스터디플래너 타이머를 켜놨나봐. 어제도 거의 공부 안했어. 다 지워줘"
+     · 12/20(일)·12/21(월)의 학습 초(seconds)와 10분 타임테이블(timeBlocks)을 비운다.
+     · 돌고 있던 타이머는 기록하지 않고 정지·초기화한다(00:00:00, 50분 집중 대기).
+     · 체크리스트(tasks)·컨디션·회고, 12/19 이전 기록, 암기카드(cards) 이력은 절대 건드리지 않는다.
+     · st.timerReset20261221 = true로 한 번만 실행한다(멱등). bootToday()의 타이머 tick 전에 불린다.
+   ═══════════════════════════════════════════════════════════════════════════ */
+const TIMER_RESET_20261221_DAYS = ['2026-12-20', '2026-12-21'];
+function applyTimerReset20261221() {
+  if (st.timerReset20261221) return false;
+  if (!st.days || typeof st.days !== 'object') st.days = {};
+  const before = { days: {}, stoppedTimer: false };
+  TIMER_RESET_20261221_DAYS.forEach(function (ds) {
+    const day = st.days[ds];
+    if (!day) return;
+    const s = day.seconds || {};
+    before.days[ds] = {
+      seconds: { edu: num(s.edu), medt: num(s.medt), math: num(s.math) },
+      blocks: Object.keys(day.timeBlocks || {}).length
+    };
+    day.seconds = { edu: 0, medt: 0, math: 0 };
+    day.totalSeconds = 0;
+    day.timeBlocks = {};
+    day.updatedAt = isoNow();
+  });
+  const t = st.timer || blankState().timer;
+  before.stoppedTimer = !!(t.running || t.paused);
+  t.running = false; t.paused = false;
+  t.sec = 0; t.sessionSec = 0;
+  t.lastTick = null; t.blockStart = null;
+  t.mode = 'focus'; t.left = FOCUS_MS;
+  t.date = TODAY;
+  if (t.sub !== 'medt' && t.sub !== 'edu') t.sub = 'math';
+  st.timer = t;
+  st.timerReset20261221 = true;
+  st.timerReset20261221Log = { at: isoNow(), before: before };
+  save();
+  return true;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -2254,12 +2296,13 @@ function bootToday() {
 seedUnits();
 const __applied = applySchedule();
 const __cleaned = cleanup1220a();
+const __reset = applyTimerReset20261221();   // 2026-12-21a: 12/20·12/21 타이머 기록 초기화 (bootToday의 tick 전에)
 bootToday();
 save();
 render();
 initSync();
-// v3로 옮겼거나 일정이 바뀐 첫 실행은 드라이브 사본도 바로 새 모양으로 맞춰 둔다
-if (justMigrated || __applied || __cleaned) queueSync(1500);
+// v3로 옮겼거나 일정이 바뀐 첫 실행, 타이머 기록을 정정한 첫 실행은 드라이브 사본도 바로 새 모양으로 맞춰 둔다
+if (justMigrated || __applied || __cleaned || __reset) queueSync(1500);
 
 // 켜 둔 사이 날짜가 바뀌면 새 날짜 기준으로 다시 연다 (자정 넘김 기록은 flush 후)
 setInterval(function () {
