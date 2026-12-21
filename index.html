@@ -308,7 +308,7 @@ button{font-family:inherit;cursor:pointer}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-21a)
+   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-22a)
    설계 원칙: 하나의 데이터 모델(Single Source of Truth)
      · 그 날의 할 일(tasks)이 유일한 계획 데이터다.
      · 과목별 목표 시간 = 그 날 할 일의 estMin 합계 (모드 배율만 적용)
@@ -324,7 +324,7 @@ button{font-family:inherit;cursor:pointer}
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const STORE_KEY = 'math2028_phone_v2';      // 기존 키 그대로 — 안에 v3 구조로 담는다
 const SYNC_META_KEY = 'math2028_sync_v1';
-const SCHEDULE_VERSION = '2026-12-21a';
+const SCHEDULE_VERSION = '2026-12-22a';
 const CARD_META_VERSION = '2026-12-20b';
 const EXAM_DEFAULT = '2027-11-27';
 
@@ -399,25 +399,31 @@ const SCHEDULE = {
     { id: 's1221c', sub: 'medt', title: '3주차 1단원(수학적 문제해결) 교재 정독', estMin: 20, unit: ['medt-W3-1'] },
     { id: 's1221d', sub: 'medt', title: '3주차 신규 카드(12/19분) 인출', estMin: 10, unit: ['medt-W3-1'], card: true }
   ]},
-  '2026-12-22': { mode: 'A', note: 'DAY 06 문제지 + 수교론 3주차 1단원 마무리', tasks: [
-    { id: 's1222a', sub: 'math', title: 'DAY 06 문제지 핵심 2~3문항 풀이', estMin: 30, unit: ['math-D06'] },
-    { id: 's1222b', sub: 'medt', title: '3주차 1단원(발견술·메타인지) 핵심 정리', estMin: 20, unit: ['medt-W3-1'] },
-    { id: 's1222c', sub: 'medt', title: '3주차 신규 카드(12/20분) 인출', estMin: 10, unit: ['medt-W3-1'], card: true }
+  // 2026-12-22a(12/22 정규 작업): 12/21 미완료(전공 DAY 06 4·5단원 정독 — 1,614초 후 미완료 · 수교론 3주차
+  //   1단원 정독 · 3주차 신규 카드 12/19분)를 12/22로 이월하고 12/25까지 하루씩 순연.
+  //   저장본에 이미 있던 옛 계획 항목과 id가 겹치면 applySchedule이 옛 문구를 그대로 두므로,
+  //   문구·단원이 바뀐 항목은 12/22에 더해 12/23~25도 id에 _r1을 붙여 새 할 일로 만들어지게 한다(2026-12-17b과 같은 규칙).
+  //   단, 12/22 카드 항목은 괄호 안 글자를 지우는 normSlug 제목 매칭 때문에 옛 '3주차 신규 카드(12/20분) 인출'과
+  //   같은 제목으로는 바뀌지 않으므로, 괄호를 뺀 '3주차 신규 카드 12/19분 인출'로 둔다.
+  '2026-12-22': { mode: 'A', note: 'DAY 06 4·5단원 마무리 + 수교론 3주차 1단원(이월)', tasks: [
+    { id: 's1222a_r1', sub: 'math', title: 'DAY 06 4·5단원(원시근 판정·합동식) 정독 마무리', estMin: 30, unit: ['math-D06-4', 'math-D06-5'] },
+    { id: 's1222b_r1', sub: 'medt', title: '3주차 1단원(수학적 문제해결) 교재 정독', estMin: 20, unit: ['medt-W3-1'] },
+    { id: 's1222c_r1', sub: 'medt', title: '3주차 신규 카드 12/19분 인출', estMin: 10, unit: ['medt-W3-1'], card: true }
   ]},
-  '2026-12-23': { mode: 'A', note: 'DAY 06 충분 연습 1단원 + 수교론 3주차 2단원', tasks: [
-    { id: 's1223a', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 1단원(01~04)', estMin: 30, unit: ['math-D06-1'] },
-    { id: 's1223b', sub: 'medt', title: '3주차 2단원(수학적 추론과 증명) 교재 정독', estMin: 20, unit: ['medt-W3-2'] },
-    { id: 's1223c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-2'], card: true }
+  '2026-12-23': { mode: 'A', note: 'DAY 06 문제지 + 수교론 3주차 1단원 마무리', tasks: [
+    { id: 's1223a_r1', sub: 'math', title: 'DAY 06 문제지 핵심 2~3문항 풀이', estMin: 30, unit: ['math-D06'] },
+    { id: 's1223b_r1', sub: 'medt', title: '3주차 1단원(발견술·메타인지) 핵심 정리', estMin: 20, unit: ['medt-W3-1'] },
+    { id: 's1223c_r1', sub: 'medt', title: '3주차 신규 카드(12/20분) 인출', estMin: 10, unit: ['medt-W3-1'], card: true }
   ]},
-  '2026-12-24': { mode: 'A', note: 'DAY 06 충분 연습 2단원 + 수교론 3주차 2단원 마무리', tasks: [
-    { id: 's1224a', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 2단원(05~08)', estMin: 30, unit: ['math-D06-2'] },
-    { id: 's1224b', sub: 'medt', title: '3주차 2단원(증명 지도·라카토스 반례) 핵심 정리', estMin: 20, unit: ['medt-W3-2'] },
+  '2026-12-24': { mode: 'A', note: 'DAY 06 충분 연습 1단원 + 수교론 3주차 2단원', tasks: [
+    { id: 's1224a_r1', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 1단원(01~04)', estMin: 30, unit: ['math-D06-1'] },
+    { id: 's1224b_r1', sub: 'medt', title: '3주차 2단원(수학적 추론과 증명) 교재 정독', estMin: 20, unit: ['medt-W3-2'] },
     { id: 's1224c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-2'], card: true }
   ]},
-  '2026-12-25': { mode: 'A', note: 'DAY 06 충분 연습 3단원 + 수교론 3주차 3단원', tasks: [
-    { id: 's1225a', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 3단원(09~12)', estMin: 30, unit: ['math-D06-3'] },
-    { id: 's1225b', sub: 'medt', title: '3주차 3단원(의사소통과 연결성·모델링) 교재 정독', estMin: 20, unit: ['medt-W3-3'] },
-    { id: 's1225c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-3'], card: true }
+  '2026-12-25': { mode: 'A', note: 'DAY 06 충분 연습 2단원 + 수교론 3주차 2단원 마무리', tasks: [
+    { id: 's1225a_r1', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 2단원(05~08)', estMin: 30, unit: ['math-D06-2'] },
+    { id: 's1225b_r1', sub: 'medt', title: '3주차 2단원(증명 지도·라카토스 반례) 핵심 정리', estMin: 20, unit: ['medt-W3-2'] },
+    { id: 's1225c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-2'], card: true }
   ]},
   '2026-12-26': { mode: 'A', note: '주말 집중 — 교육학 2주차 마무리 + 3주차 3단원(교육공학)', tasks: [
     { id: 's1226a', sub: 'edu',  title: '2주차 교육심리학 교재 정독', estMin: 70, unit: ['edu-W2'] },
