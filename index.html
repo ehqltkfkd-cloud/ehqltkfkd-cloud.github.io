@@ -308,7 +308,7 @@ button{font-family:inherit;cursor:pointer}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-22a)
+   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-22b)
    설계 원칙: 하나의 데이터 모델(Single Source of Truth)
      · 그 날의 할 일(tasks)이 유일한 계획 데이터다.
      · 과목별 목표 시간 = 그 날 할 일의 estMin 합계 (모드 배율만 적용)
@@ -324,7 +324,7 @@ button{font-family:inherit;cursor:pointer}
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const STORE_KEY = 'math2028_phone_v2';      // 기존 키 그대로 — 안에 v3 구조로 담는다
 const SYNC_META_KEY = 'math2028_sync_v1';
-const SCHEDULE_VERSION = '2026-12-22a';
+const SCHEDULE_VERSION = '2026-12-22b';
 const CARD_META_VERSION = '2026-12-20b';
 const EXAM_DEFAULT = '2027-11-27';
 
@@ -944,6 +944,44 @@ function cleanup1220a() {
     if (touched) day.updatedAt = isoNow();
   });
   if (TODAY > '2026-12-20') st.cleanup1220a = SCHEDULE_VERSION;
+  if (moved) save();
+  return moved;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   cleanup1222b — 2026-12-21에 남은 미완료 3건을 '12/22로 이월' 정리 (2026-12-22b)
+   2026-12-22a에서 12/21 미완료 3건을 12/22로 이월·순연했지만 12/21 쪽 항목을
+   열린 채로 두어, 12/22 화면 진단에 '이전 날짜 미완료 3건'(오늘로 가져오기)이 떠서
+   같은 내용의 이월 사본이 또 생길 수 있었다. cleanup1220a와 같은 방식으로 12/21의
+   미완료 3건만 닫는다. 완료·이미 closedReason이 있는 항목·직접 추가 항목은 건드리지 않고,
+   12/21의 학습 초·10분 타임테이블 기록은 절대 건드리지 않는다.
+   · 12/21이 지난 뒤 한 번만 표시한다(st.cleanup1222b).
+   ═══════════════════════════════════════════════════════════════════════════ */
+const C1222B_DS = '2026-12-21';
+const C1222B_TITLES = [
+  'DAY 06 4·5단원(원시근 판정·합동식) 정독',
+  '3주차 1단원(수학적 문제해결) 교재 정독',
+  '3주차 신규 카드(12/19분) 인출'
+];
+function cleanup1222b() {
+  if (st.cleanup1222b === SCHEDULE_VERSION) return 0;
+  if (st.scheduleVersion !== SCHEDULE_VERSION) return 0;
+  if (C1222B_DS >= TODAY) return 0;                         // 12/21 당일에는 건드리지 않는다
+  const day = st.days && st.days[C1222B_DS];
+  if (!day || !Array.isArray(day.tasks)) { st.cleanup1222b = SCHEDULE_VERSION; return 0; }
+  let moved = 0;
+  day.tasks.forEach(function (t) {
+    if (!t) return;
+    if (t.done || t.closed || t.closedReason || t.user || t.manual) return;   // 완료·이미 정리·직접 항목은 그대로
+    if (C1222B_TITLES.indexOf(String(t.title || '')) < 0) return;            // 대상 3건만
+    t.closed = true;
+    t.closedAt = isoNow();
+    t.rolledOverTo = '2026-12-22';
+    t.closedReason = '12/22로 이월(도비)';
+    moved += 1;
+  });
+  if (moved) day.updatedAt = isoNow();
+  st.cleanup1222b = SCHEDULE_VERSION;
   if (moved) save();
   return moved;
 }
@@ -2302,13 +2340,14 @@ function bootToday() {
 seedUnits();
 const __applied = applySchedule();
 const __cleaned = cleanup1220a();
+const __cleaned1222b = cleanup1222b();   // 2026-12-22b: 12/21 미완료 3건을 '12/22로 이월'로 닫는다
 const __reset = applyTimerReset20261221();   // 2026-12-21a: 12/20·12/21 타이머 기록 초기화 (bootToday의 tick 전에)
 bootToday();
 save();
 render();
 initSync();
 // v3로 옮겼거나 일정이 바뀐 첫 실행, 타이머 기록을 정정한 첫 실행은 드라이브 사본도 바로 새 모양으로 맞춰 둔다
-if (justMigrated || __applied || __cleaned || __reset) queueSync(1500);
+if (justMigrated || __applied || __cleaned || __cleaned1222b || __reset) queueSync(1500);
 
 // 켜 둔 사이 날짜가 바뀌면 새 날짜 기준으로 다시 연다 (자정 넘김 기록은 flush 후)
 setInterval(function () {
