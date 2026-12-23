@@ -308,7 +308,7 @@ button{font-family:inherit;cursor:pointer}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-22b)
+   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-24a)
    설계 원칙: 하나의 데이터 모델(Single Source of Truth)
      · 그 날의 할 일(tasks)이 유일한 계획 데이터다.
      · 과목별 목표 시간 = 그 날 할 일의 estMin 합계 (모드 배율만 적용)
@@ -324,7 +324,7 @@ button{font-family:inherit;cursor:pointer}
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const STORE_KEY = 'math2028_phone_v2';      // 기존 키 그대로 — 안에 v3 구조로 담는다
 const SYNC_META_KEY = 'math2028_sync_v1';
-const SCHEDULE_VERSION = '2026-12-22b';
+const SCHEDULE_VERSION = '2026-12-24a';
 const CARD_META_VERSION = '2026-12-20b';
 const EXAM_DEFAULT = '2027-11-27';
 
@@ -415,13 +415,13 @@ const SCHEDULE = {
     { id: 's1223b_r1', sub: 'medt', title: '3주차 1단원(발견술·메타인지) 핵심 정리', estMin: 20, unit: ['medt-W3-1'] },
     { id: 's1223c_r1', sub: 'medt', title: '3주차 신규 카드(12/20분) 인출', estMin: 10, unit: ['medt-W3-1'], card: true }
   ]},
-  '2026-12-24': { mode: 'A', note: 'DAY 06 충분 연습 1단원 + 수교론 3주차 2단원', tasks: [
-    { id: 's1224a_r1', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 1단원(01~04)', estMin: 30, unit: ['math-D06-1'] },
+  '2026-12-24': { mode: 'A', note: 'DAY 06 충분 연습 16~18번 + 수교론 3주차 2단원', tasks: [
+    { id: 's1224a_r2', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 16~18번(남은 5문항 중 3문항)', estMin: 30, unit: ['math-D06-4', 'math-D06-5'] },
     { id: 's1224b_r1', sub: 'medt', title: '3주차 2단원(수학적 추론과 증명) 교재 정독', estMin: 20, unit: ['medt-W3-2'] },
     { id: 's1224c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-2'], card: true }
   ]},
-  '2026-12-25': { mode: 'A', note: 'DAY 06 충분 연습 2단원 + 수교론 3주차 2단원 마무리', tasks: [
-    { id: 's1225a_r1', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 2단원(05~08)', estMin: 30, unit: ['math-D06-2'] },
+  '2026-12-25': { mode: 'A', note: 'DAY 06 충분 연습 19~20번 + 수교론 3주차 2단원 마무리', tasks: [
+    { id: 's1225a_r2', sub: 'math', title: 'DAY 06 단원별 충분 연습문제 19~20번 마무리 및 오답 점검', estMin: 30, unit: ['math-D06-5'] },
     { id: 's1225b_r1', sub: 'medt', title: '3주차 2단원(증명 지도·라카토스 반례) 핵심 정리', estMin: 20, unit: ['medt-W3-2'] },
     { id: 's1225c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-2'], card: true }
   ]},
@@ -447,7 +447,7 @@ const UNITS = [
   { id: 'math-D03', sub: 'math', name: 'DAY 03 잉여계·중국인의 나머지 정리', seed: 'done' },
   { id: 'math-D04', sub: 'math', name: 'DAY 04 페르마·오일러·윌슨', seed: 'done' },
   { id: 'math-D05', sub: 'math', name: 'DAY 05 수론적 함수·뫼비우스 반전공식', seed: 'done' },
-  { id: 'math-D06', sub: 'math', name: 'DAY 06 위수와 원시근', note: '1단원은 12/10에 한 번 봄 · 2~5단원 남음', seed: 'todo' },
+  { id: 'math-D06', sub: 'math', name: 'DAY 06 위수와 원시근', note: '4·5단원 정독 완료 · 충분 연습문제 1~15번 완료(16~20번 남음)', seed: 'todo' },
   { id: 'math-D07', sub: 'math', name: 'DAY 07 이차잉여·르장드르 기호', note: 'DAY 06을 끝낸 다음 주로', seed: 'wait' },
   { id: 'medt-W1', sub: 'medt', name: '1주차 수학교육사·수리철학·피아제', seed: 'done' },
   { id: 'medt-W2', sub: 'medt', name: '2주차 수학교육심리 (브루너·딘즈·오수벨·가네·반힐레·프로이덴탈)', note: '주중 20분씩 나눠 복습 중', seed: 'doing' },
