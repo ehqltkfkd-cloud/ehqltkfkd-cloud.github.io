@@ -308,7 +308,7 @@ button{font-family:inherit;cursor:pointer}
 
 <script>
 /* ═══════════════════════════════════════════════════════════════════════════
-   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-24a)
+   2028 서울 중등수학 임용 — 폰 플래너 v3  (SCHEDULE_VERSION 2026-12-26a)
    설계 원칙: 하나의 데이터 모델(Single Source of Truth)
      · 그 날의 할 일(tasks)이 유일한 계획 데이터다.
      · 과목별 목표 시간 = 그 날 할 일의 estMin 합계 (모드 배율만 적용)
@@ -324,7 +324,7 @@ button{font-family:inherit;cursor:pointer}
 const TODAY = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
 const STORE_KEY = 'math2028_phone_v2';      // 기존 키 그대로 — 안에 v3 구조로 담는다
 const SYNC_META_KEY = 'math2028_sync_v1';
-const SCHEDULE_VERSION = '2026-12-24a';
+const SCHEDULE_VERSION = '2026-12-26a';
 const CARD_META_VERSION = '2026-12-20b';
 const EXAM_DEFAULT = '2027-11-27';
 
@@ -425,18 +425,63 @@ const SCHEDULE = {
     { id: 's1225b_r1', sub: 'medt', title: '3주차 2단원(증명 지도·라카토스 반례) 핵심 정리', estMin: 20, unit: ['medt-W3-2'] },
     { id: 's1225c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-2'], card: true }
   ]},
-  '2026-12-26': { mode: 'A', note: '주말 집중 — 교육학 2주차 마무리 + 3주차 3단원(교육공학)', tasks: [
-    { id: 's1226a', sub: 'edu',  title: '2주차 교육심리학 교재 정독', estMin: 70, unit: ['edu-W2'] },
-    { id: 's1226b', sub: 'edu',  title: '2주차 교육심리학 핵심 인출 연습', estMin: 60, unit: ['edu-W2'] },
-    { id: 's1226c', sub: 'edu',  title: '2주차 교육심리학 누적 평가 문제지 풀이', estMin: 70, unit: ['edu-W2'] },
-    { id: 's1226d', sub: 'edu',  title: '3주차 3단원(교육공학) 교재 정독', estMin: 60, unit: ['edu-W3-3'] }
+  // 2026-12-26a(12/26 정규 작업 · 현주님 승인 "그래"): 12/25 21:58 드라이브 사본 기준으로 교육학 2주차가 밀린 채
+  //   12/26에 교육학 4건(2주차 3건 + 3주차 3단원), 12/27에 5건(3주차 1·2단원 → 4주차)이 몰려 있고 3단원(교육공학)이
+  //   1·2단원보다 먼저 오는 순서 역전이 있었다. SCHEDULE만 재조정하고 과거 날짜·기록·카드는 건드리지 않는다.
+  //   교육학: 2주차 교재 정독 → 핵심 인출 → 누적 평가(각 2회 분할) → 3주차 1단원 → 2단원 → 3단원 → 4주차 1→2→3단원.
+  //   수교론: 3주차 2단원(미체크분) → 3단원 → 4주차 1→2→3단원 → 4주차 신규 카드 인출. 전공수학: DAY 06 충분연습문제 16~20번 확인.
+  //   하루 40~65분(2~3항목)으로 12/26~2027-01-06에 펼치고, 문구·단원이 바뀐 항목은 새 id(_r1 등)로 새 제목이 보이게 한다.
+  '2026-12-26': { mode: 'A', note: '2주차 교육심리학 교재 정독 ① + DAY 06 충분연습 확인', tasks: [
+    { id: 's1226a_r1', sub: 'edu',  title: '2주차 교육심리학 교재 정독 ① 1~3단원(인지발달·성격·도덕성·학습이론)', estMin: 40, unit: ['edu-W2'] },
+    { id: 's1226b_r1', sub: 'math', title: 'DAY 06 충분연습문제 16~20번 마무리 확인', estMin: 20, unit: ['math-D06'] }
   ]},
-  '2026-12-27': { mode: 'A', note: '주말 집중 — 4주차 새 진도(교육평가·수학과 교육과정과 평가)', tasks: [
-    { id: 's1227a', sub: 'edu',  title: '3주차 1·2단원(수업이론·수업모형) 교재 정독', estMin: 100, unit: ['edu-W3-1', 'edu-W3-2'] },
-    { id: 's1227b', sub: 'edu',  title: '4주차 교육평가 교재 정독', estMin: 80, unit: ['edu-W4-1', 'edu-W4-2', 'edu-W4-3'] },
-    { id: 's1227c', sub: 'medt', title: '4주차 수학과 교육과정과 평가 교재 정독', estMin: 80, unit: ['medt-W4-1', 'medt-W4-2', 'medt-W4-3'] },
-    { id: 's1227d', sub: 'medt', title: '4주차 신규 카드 24장 인출', estMin: 30, unit: ['edu-W4-1', 'medt-W4-1'], card: true },
-    { id: 's1227e', sub: 'etc',  title: '4주차 주간 점검·회고(평일 분량·남은 DAY 06 연습문제 확인)', estMin: 10, unit: null }
+  '2026-12-27': { mode: 'A', note: '2주차 교재 정독 ② + 수교론 3주차 2단원', tasks: [
+    { id: 's1227a_r1', sub: 'edu',  title: '2주차 교육심리학 교재 정독 ② 4~6단원(학습동기·지능과 창의성·종합)', estMin: 30, unit: ['edu-W2'] },
+    { id: 's1227b_r1', sub: 'medt', title: '3주차 2단원(수학적 추론과 증명) 교재 정독', estMin: 20, unit: ['medt-W3-2'] },
+    { id: 's1227c_r1', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-2'], card: true }
+  ]},
+  '2026-12-28': { mode: 'A', note: '2주차 핵심 인출 ① + 수교론 3주차 2단원 마무리', tasks: [
+    { id: 's1228a', sub: 'edu',  title: '2주차 교육심리학 핵심 인출 연습 ① (EDU-W2-01·02 — 인지발달·성격과 도덕성 발달)', estMin: 30, unit: ['edu-W2'] },
+    { id: 's1228b', sub: 'medt', title: '3주차 2단원(증명 지도·라카토스 반례) 핵심 정리', estMin: 20, unit: ['medt-W3-2'] },
+    { id: 's1228c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-2'], card: true }
+  ]},
+  '2026-12-29': { mode: 'A', note: '2주차 핵심 인출 ② + 수교론 3주차 3단원', tasks: [
+    { id: 's1229a', sub: 'edu',  title: '2주차 교육심리학 핵심 인출 연습 ② (EDU-W2-03·04 — 학습이론·학습동기·지능과 학습양식)', estMin: 30, unit: ['edu-W2'] },
+    { id: 's1229b', sub: 'medt', title: '3주차 3단원(수학적 의사소통과 연결성) 교재 정독', estMin: 20, unit: ['medt-W3-3'] },
+    { id: 's1229c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W3-3'], card: true }
+  ]},
+  '2026-12-30': { mode: 'A', note: '2주차 누적 평가 ① + 수교론 4주차 1단원', tasks: [
+    { id: 's1230a', sub: 'edu',  title: '2주차 교육심리학 누적 평가 문제지 풀이 ① (EDUT-W2-01·02)', estMin: 35, unit: ['edu-W2'] },
+    { id: 's1230b', sub: 'medt', title: '4주차 1단원(수학과 교육과정의 변천) 교재 정독', estMin: 25, unit: ['medt-W4-1'] }
+  ]},
+  '2026-12-31': { mode: 'A', note: '2주차 누적 평가 ② + 수교론 4주차 2단원', tasks: [
+    { id: 's1231a', sub: 'edu',  title: '2주차 교육심리학 누적 평가 문제지 풀이 ② (EDUT-W2-03·04)', estMin: 35, unit: ['edu-W2'] },
+    { id: 's1231b', sub: 'medt', title: '4주차 2단원(2022 개정 수학과 교육과정) 교재 정독', estMin: 30, unit: ['medt-W4-2'] }
+  ]},
+  '2027-01-01': { mode: 'A', note: '교육학 3주차 1단원(수업이론) 시작', tasks: [
+    { id: 's0101a', sub: 'edu',  title: '3주차 1단원(수업이론과 수업설계 모형) 교재 정독', estMin: 50, unit: ['edu-W3-1'] },
+    { id: 's0101b', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W4-2'], card: true }
+  ]},
+  '2027-01-02': { mode: 'A', note: '교육학 3주차 2단원(수업모형)', tasks: [
+    { id: 's0102a', sub: 'edu',  title: '3주차 2단원(수업모형) 교재 정독', estMin: 50, unit: ['edu-W3-2'] },
+    { id: 's0102b', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W4-2'], card: true }
+  ]},
+  '2027-01-03': { mode: 'A', note: '교육학 3주차 3단원(교육공학)', tasks: [
+    { id: 's0103a', sub: 'edu',  title: '3주차 3단원(교육공학) 교재 정독 ① — 교육공학의 정의·AECT 5대 영역·교수매체', estMin: 35, unit: ['edu-W3-3'] },
+    { id: 's0103b', sub: 'edu',  title: '3주차 3단원(교육공학) 교재 정독 ② — 원격수업 상호작용·미래형 뉴미디어', estMin: 25, unit: ['edu-W3-3'] }
+  ]},
+  '2027-01-04': { mode: 'A', note: '4주차 시작 — 교육평가 1단원 + 수학 학습 평가', tasks: [
+    { id: 's0104a', sub: 'edu',  title: '4주차 1단원(교육평가의 이해와 유형) 교재 정독', estMin: 25, unit: ['edu-W4-1'] },
+    { id: 's0104b', sub: 'medt', title: '4주차 3단원(수학 학습 평가) 교재 정독', estMin: 25, unit: ['medt-W4-3'] },
+    { id: 's0104c', sub: 'medt', title: '수교론 카드 10분 복습', estMin: 10, unit: ['medt-W4-3'], card: true }
+  ]},
+  '2027-01-05': { mode: 'A', note: '4주차 2·3단원(교육평가 모형·문항 제작)', tasks: [
+    { id: 's0105a', sub: 'edu',  title: '4주차 2단원(교육평가 모형과 평가 도구의 양호도) 교재 정독', estMin: 30, unit: ['edu-W4-2'] },
+    { id: 's0105b', sub: 'edu',  title: '4주차 3단원(수행평가·정의적 평가와 문항 제작) 교재 정독', estMin: 25, unit: ['edu-W4-3'] }
+  ]},
+  '2027-01-06': { mode: 'A', note: '4주차 신규 카드 인출 + 주간 점검', tasks: [
+    { id: 's0106a', sub: 'medt', title: '4주차 신규 카드 24장 인출', estMin: 30, unit: ['edu-W4-1', 'medt-W4-1'], card: true },
+    { id: 's0106b', sub: 'etc',  title: '4주차 주간 점검·회고(남은 진도 확인)', estMin: 10, unit: null }
   ]}
 };
 
@@ -452,19 +497,19 @@ const UNITS = [
   { id: 'medt-W1', sub: 'medt', name: '1주차 수학교육사·수리철학·피아제', seed: 'done' },
   { id: 'medt-W2', sub: 'medt', name: '2주차 수학교육심리 (브루너·딘즈·오수벨·가네·반힐레·프로이덴탈)', note: '주중 20분씩 나눠 복습 중', seed: 'doing' },
   { id: 'medt-W3-1', sub: 'medt', name: '3주차 1단원 수학적 문제해결', note: '4주차 평일 20분 분할', seed: 'todo' },
-  { id: 'medt-W3-2', sub: 'medt', name: '3주차 2단원 추론과 증명', note: '4주차 평일 20분 분할', seed: 'todo' },
-  { id: 'medt-W3-3', sub: 'medt', name: '3주차 3단원 의사소통과 연결성', note: '4주차 평일 20분', seed: 'todo' },
+  { id: 'medt-W3-2', sub: 'medt', name: '3주차 2단원 추론과 증명', note: '12/27~28 교재 정독·핵심 정리', seed: 'todo' },
+  { id: 'medt-W3-3', sub: 'medt', name: '3주차 3단원 의사소통과 연결성', note: '12/29 교재 정독', seed: 'todo' },
   { id: 'edu-W1', sub: 'edu', name: '1주차 교육과정·교육의 이해', seed: 'done' },
-  { id: 'edu-W2', sub: 'edu', name: '2주차 교육심리학', note: '교재 정독·핵심 인출·누적 평가 3건이 12/26로', seed: 'doing' },
-  { id: 'edu-W3-1', sub: 'edu', name: '3주차 1단원 수업이론', note: '4주차 일요일(12/27)로', seed: 'wait' },
-  { id: 'edu-W3-2', sub: 'edu', name: '3주차 2단원 수업모형', note: '4주차 일요일(12/27)로', seed: 'wait' },
-  { id: 'edu-W3-3', sub: 'edu', name: '3주차 3단원 교육공학', note: '4주차 토요일(12/26)로', seed: 'wait' },
-  { id: 'edu-W4-1', sub: 'edu', name: '4주차 1단원 교육평가의 이해와 유형', seed: 'wait' },
-  { id: 'edu-W4-2', sub: 'edu', name: '4주차 2단원 교육평가 모형과 평가 도구의 양호도', seed: 'wait' },
-  { id: 'edu-W4-3', sub: 'edu', name: '4주차 3단원 수행평가·정의적 평가와 문항 제작', seed: 'wait' },
-  { id: 'medt-W4-1', sub: 'medt', name: '4주차 1단원 수학과 교육과정의 변천', seed: 'wait' },
-  { id: 'medt-W4-2', sub: 'medt', name: '4주차 2단원 2022 개정 수학과 교육과정', seed: 'wait' },
-  { id: 'medt-W4-3', sub: 'medt', name: '4주차 3단원 수학 학습 평가', seed: 'wait' }
+  { id: 'edu-W2', sub: 'edu', name: '2주차 교육심리학', note: '12/26~12/31 교재 정독 → 핵심 인출 → 누적 평가', seed: 'doing' },
+  { id: 'edu-W3-1', sub: 'edu', name: '3주차 1단원 수업이론', note: '1/1 교재 정독', seed: 'wait' },
+  { id: 'edu-W3-2', sub: 'edu', name: '3주차 2단원 수업모형', note: '1/2 교재 정독', seed: 'wait' },
+  { id: 'edu-W3-3', sub: 'edu', name: '3주차 3단원 교육공학', note: '1/3 교재 정독', seed: 'wait' },
+  { id: 'edu-W4-1', sub: 'edu', name: '4주차 1단원 교육평가의 이해와 유형', note: '1/4 교재 정독', seed: 'wait' },
+  { id: 'edu-W4-2', sub: 'edu', name: '4주차 2단원 교육평가 모형과 평가 도구의 양호도', note: '1/5 교재 정독', seed: 'wait' },
+  { id: 'edu-W4-3', sub: 'edu', name: '4주차 3단원 수행평가·정의적 평가와 문항 제작', note: '1/5 교재 정독', seed: 'wait' },
+  { id: 'medt-W4-1', sub: 'medt', name: '4주차 1단원 수학과 교육과정의 변천', note: '12/30 교재 정독', seed: 'wait' },
+  { id: 'medt-W4-2', sub: 'medt', name: '4주차 2단원 2022 개정 수학과 교육과정', note: '12/31 교재 정독', seed: 'wait' },
+  { id: 'medt-W4-3', sub: 'medt', name: '4주차 3단원 수학 학습 평가', note: '1/4 교재 정독', seed: 'wait' }
 ];
 const UNIT_STATUS = {
   done:  { label: '완료',    cls: 'st-done',  next: 'todo' },
